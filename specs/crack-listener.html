@@ -5,9 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Listening for pops, and teaching it to hear the subtle ones</title>
   <meta name="spec-status" content="open" />
-  <meta name="spec-blocker" content="Oct 26, 2026 — un-parked by the owner. Phase 0 needs the owner at the roaster for one recorded roast (hardware pass row 9). Phase A then waits on the retention decision. Nothing else waits." />
+  <meta name="spec-blocker" content="Oct 26, 2026 — Phase 0 needs the owner at the roaster for one recorded roast (hardware pass row 9). That is the only thing left between this spec and code: the retention decision is made, and Phase 0 is a gate — no code is written until a pop has been found in a recording." />
   <meta name="spec-touches" content="tools/pop_listener/record.py tools/pop_listener/listenctl.py tools/pop_listener/detect.py tools/pop_listener/label.py tools/pop_listener/overlay.py tools/pop_listener/requirements.txt" />
-  <meta name="spec-decision" content="Where does roast audio live and how long is it kept? Recommended: pop events kept forever inside the saved profile (the owner: &quot;data that I want to keep&quot;); labelled clips kept forever as the training set (a few MB); full roast recordings kept 60 days in ~/Music/RoastAudio — outside the Drive- and iCloud-synced folders, because they capture whatever is said in the room — then deleted; no audio ever leaves the Mac. Blocks Phase A; Phase 0's single test recording can go ahead now." />
   <link rel="stylesheet" href="spec.css" />
 </head>
 <body>
@@ -26,6 +25,7 @@
   <li><strong>Build it now.</strong> <em>"I'd like to have my Mac listen to the audio whenever it's roasting, to listen for popping sounds, because I want to reduce popping sounds."</em> This is the deliberate choice to spend the time that the Aug 7 blocker said it was waiting for, so the spec is un-parked. The goal is now explicit: <strong>reduce popping</strong> — popping is a defect to be measured down, not a milestone to be marked.</li>
   <li><strong>Use AI, for the subtle ones.</strong> <em>"We would use AI to get better at listening for popping because even subtle cracks I want to hear."</em> Reverses this spec's "no machine learning for a first version" — see the superseded passage below for exactly how far the reversal reaches.</li>
   <li><strong>CHARGE and DROP stay manual.</strong> <em>"I have to manually drop things, and I have to manually charge the nuts too."</em> The listener never marks either event. Your presses are its timestamps — and your pour and your dump are the two loudest sounds of every roast, so both windows are masked.</li>
+  <li><strong>Retention: the recommendation, as written.</strong> <em>"go with your retention recommendation."</em> Pop events stay in the saved profile forever; labelled clips stay forever as the training set; full recordings live in <code>~/Music/RoastAudio</code>, outside every synced folder, and are deleted after 60 days; no audio leaves the Mac. Phase A is no longer blocked on this.</li>
   <li><strong>Overlay only, and kept.</strong> <em>"This is just an overlay of data that I want to keep."</em> Phase D's advisory nudge is withdrawn, and so is any question of the listener acting on the burner — it doesn't. The pops are written into the saved roast so they are there every time the profile is opened.</li>
 </ul>
 </div>
@@ -197,7 +197,7 @@
 <p><strong>Gate.</strong> Pops visible in the spectrogram or audible in the clips → Phase A. Nothing there → buy the USB mic, clamp it at the drum head, repeat. Still nothing → close this spec rather than build it. This is hardware pass row 9.</p>
 
 <h3>A — Record whenever it's roasting</h3>
-<p><code>record.py</code> and <code>listenctl.py</code> as described above, plus the two alarms added to the installed table. Learns the noise fingerprint from the empty preheat between ON and CHARGE, at whatever fan and drum settings are running, since those are the noise. Writes one audio file per roast, named to match the profile. <strong>Blocked on the retention decision</strong> — where the files live and how long they stay must be settled before the recorder runs routinely.</p>
+<p><code>record.py</code> and <code>listenctl.py</code> as described above, plus the two alarms added to the installed table. Learns the noise fingerprint from the empty preheat between ON and CHARGE, at whatever fan and drum settings are running, since those are the noise. Writes one audio file per roast, named to match the profile. Retention is decided (Oct 26, 2026, above): full recordings go to <code>~/Music/RoastAudio</code> and <code>record.py</code> deletes any older than 60 days on start; labelled clips are moved out of that folder by <code>label.py</code> so the purge never touches the training set.</p>
 
 <h3>B — Detect, label, learn</h3>
 <p><code>detect.py</code> (candidates and the threshold baseline), <code>label.py</code> (a local labelling page: play, spectrogram, one key per label), and the model, as described above. Its own <code>requirements.txt</code> in <code>tools/pop_listener/</code> — verified Oct 26, 2026 that neither <code>.venv313</code> nor the bridge's venv has <code>torch</code>, <code>onnxruntime</code> or <code>sklearn</code>, and these must not go into Artisan's <code>src/requirements.txt</code>. Exit criterion is the held-out-roast comparison against the baseline.</p>

@@ -49,6 +49,27 @@
 
 <p><strong>Left unverified, deliberately:</strong> nothing in the merge has been executed. Artisan 4.2.x needs Python 3.11+ and the repo <code>venv/</code> is 3.9, so neither the app nor its test suite ran against it. The auto-merged <code>designer.py</code> (2178 lines, from two independent extractions of the same original code) parses but has never been opened. And no write of any kind has ever been sent to the physical roaster.</p>
 
+
+<h3>Oct 26, 2026 — spec pass: upstream merged, the validator corrected, the fork found never to have roasted</h3>
+
+<p>Triggered by the owner: <em>"go with your retention recommendation run specs"</em>. The retention answer is recorded in <a href="crack-listener.html">crack-listener</a>, which leaves it waiting only on Phase 0 at the roaster.</p>
+
+<p><strong>Upstream merged first</strong>, as CLAUDE.md asks before any phase touching <code>src/</code>: 35 commits, one conflict (<code>src/requirements.txt</code> — websockets bumped beside the fork's <code>mcp</code> pin; PyYAML dropped with upstream after confirming nothing imports <code>yaml</code>). <code>.venv313</code> synced to the merged pins. <code>44a392cc7</code>.</p>
+
+<p><strong>The finding that matters most is not code.</strong> Every roast to date, including all of August, was recorded by release Artisan 4.2.0 (revision <code>9334ed75f</code> = upstream's <code>v4.2.0</code> tag). The fork is 4.2.1 and has never recorded a roast, so none of its 20 in-app commits has ever run during one. It explains why <a href="background-nudge-as-data.html">background-nudge-as-data</a> has zero data after 11 weeks — compounded by autosave pointing at a renamed folder from Aug 8 to Oct 26, fixed in another session today. Recorded as a decision in <a href="mcp-server.html">mcp-server</a>, a bottleneck, and hardware pass row 10.</p>
+
+<p><strong>Built, in <code>designer.py</code>:</strong></p>
+<ul>
+  <li><a href="designer-for-agents.html">designer-for-agents</a> — the validator refused any curve whose rate of rise climbs. That was a coffee principle encoded as a machine rule, contradicted by all 32 recorded roasts and by the owner's Oct 26 mellow plan, which it would have refused. Replaced by a warning on a fast arrival at DROP, from the #14/#15 golden-vs-burnt pair. Found while testing it: the Celsius threshold conversion never worked — a Celsius user's 12 °F/min ceiling read as 12 °C/min.</li>
+  <li><a href="designer-window.html">designer-window</a> — undo/redo (1.7) and ⌘S/⌘⇧S (1.12). The tests found two pre-existing rename defects, both fixed: the next Apply after any rename refused with a bogus ordering error, and a renamed landmark's checkbox raised <code>KeyError</code>. 1.3 turned out already built since 2025.</li>
+</ul>
+
+<p><strong>Also committed:</strong> the fork session's <code>--ror-knots</code> mode in <code>tools/make_roast_curve.py</code> (<code>dbd663d20</code>), which <code>/roast-design</code> already depended on while it sat uncommitted.</p>
+
+<p><strong>Suite:</strong> 2603 passed, 11 failed — the same upstream failures in files byte-identical to <code>upstream/master</code>. Preferences backed up and restored around every run and diffed identical afterwards. <strong>One hang during the run</strong>: a test hit a modal <code>QMessageBox</code>, which under offscreen Qt waits forever; it was killed, the preferences restored by hand, and the tests now fail loudly on any dialog instead.</p>
+
+<p><strong>Stopped, and why:</strong> kaleido-machine-adaptations, designer-for-agents and designer-window are each open only for an owner decision or clarification; heat-cutoff-override and mcp-server Phase B need the roaster; crack-listener needs one recorded roast; roasting-ui needs a person to press its buttons; control-handover-and-ui stays deliberately parked (its announcement code survived the merge, 17/17 lines).</p>
+
 </div>
 </body>
 </html>

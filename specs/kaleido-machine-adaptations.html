@@ -7,6 +7,7 @@
   <meta name="spec-status" content="open" />
   <meta name="spec-touches" content="src/artisanlib/kaleido.py src/artisanlib/devices.py src/artisanlib/comm.py src/artisanlib/pid_dialogs.py src/artisanlib/designer.py" />
   <meta name="spec-decision" content="Send the CP210x EINVAL message upstream as a PR? Recommended yes — it is a generic macOS serial fault with no Artisan-specific content, and every Kaleido/Hottop/TC4 user on a Silicon Labs adapter hits it. Does not block; the local fix lands either way." />
+  <meta name="spec-blocker" content="Oct 26, 2026 -- all seven findings are shipped or answered. Open only for the upstream-PR decision. Note the shipped diagnostics live in the fork's kaleido.py, which has never run during a roast (every roast is recorded by release 4.2.0) -- see mcp-server's decision." />
   <link rel="stylesheet" href="spec.css" />
 </head>
 <body>

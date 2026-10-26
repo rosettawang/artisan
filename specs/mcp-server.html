@@ -8,6 +8,7 @@
   <meta name="spec-blocker" content="Aug 7, 2026 — Phase A is built (artisanlib/mcp_server.py, read-only, 25 tests). Phase B needs THE FIRST WRITE EVER SENT TO THIS ROASTER, which kaleido-machine-adaptations gates behind a fan or drum command on a cold empty drum with the owner watching. Phase C (packaging) needs a PyInstaller build. Nothing here waits on an answer; it waits on standing at the machine." />
   <meta name="spec-touches" content="src/artisanlib/mcp_server.py src/artisanlib/main.py src/requirements.txt src/artisan-mac.spec" />
   <meta name="spec-needs" content="control-handover-and-ui" />
+  <meta name="spec-decision" content="Which Artisan runs the roasts? Every roast to date, including all of August, was recorded by the release app: profiles carry recording_version 4.2.0, revision 9334ed75f, which is upstream's v4.2.0 tag. The fork is 4.2.1 and has never recorded a roast, so none of its 20 in-app commits has run during one. That includes the nudge recording, the Kaleido diagnostics and this spec's Phase A. Recommended: one supervised roast on the fork run from source (quit the release app, then .venv313/bin/python src/artisan.py -- it starts as the main app on the same settings domain, so device, alarms and autosave carry over), and build the Phase C package only if that roast behaves. Hardware pass row 10. Blocks background-nudge-as-data steps 3-4 and every in-app feature reaching a roast; blocks nothing that runs outside Artisan." />
   <link rel="stylesheet" href="spec.css" />
 </head>
 <body>
