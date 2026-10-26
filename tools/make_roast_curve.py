@@ -118,6 +118,84 @@ def _sample(bt, minutes: float, end_ror: float) -> tuple[list[float], list[float
     return timex, temps, drop
 
 
+def parse_knots(spec: str) -> list[tuple[float, float]]:
+    """'212:4.5,245:2,285:2,335:3' -> [(212, 4.5), (245, 2.0), ...], sorted by BT."""
+    knots = []
+    for part in spec.split(','):
+        bt, _, ror = part.strip().partition(':')
+        if not ror:
+            raise SystemExit(f'bad knot {part!r}: expected BT:RoR, e.g. 250:2')
+        knots.append((float(bt), float(ror)))
+    knots.sort()
+    if any(r <= 0 for _, r in knots):
+        raise SystemExit('every RoR in --ror-knots must be positive, or the curve never arrives')
+    return knots
+
+
+def ror_at(knots: list[tuple[float, float]], bt: float) -> float:
+    """RoR is linear in BT between knots and flat beyond the outermost ones."""
+    if bt <= knots[0][0]:
+        return knots[0][1]
+    for (b0, r0), (b1, r1) in zip(knots, knots[1:]):
+        if bt <= b1:
+            return r0 + (r1 - r0) * (bt - b0) / (b1 - b0)
+    return knots[-1][1]
+
+
+def build_by_temp(charge_bt: float, target: float,
+                  knots: list[tuple[float, float]]) -> tuple[list[float], list[float], int]:
+    """Design by TEMPERATURE: say how fast BT should climb at each bean temperature.
+
+    The time spent in any band is then (band width) / (RoR there), which is the
+    quantity a roaster actually reasons about -- "more time between 250 and 290".
+    The two other modes fix RoR as a function of time, so lengthening one stretch of
+    the roast silently moves every temperature after it.
+
+    RoR is continuous in BT, so BT(t) is smooth: no corners, no bumps in delta-BT.
+    """
+    if target <= charge_bt:
+        raise SystemExit(f'target {target} must be above charge temp {charge_bt}')
+    peak = max(r for _, r in knots)
+    if peak > PLAUSIBLE_MAX_ROR:
+        print(f'WARNING: a knot asks for {peak:g} F/min, above the ~{PLAUSIBLE_MAX_ROR:g} F/min '
+              'this machine has briefly reached; the burner will peg and BT will fall behind.')
+    step = 0.05                          # F per integration step
+    ts, bs = [0.0], [charge_bt]
+    bt, t = charge_bt, 0.0
+    while bt < target:
+        dbt = min(step, target - bt)
+        t += dbt / ror_at(knots, bt + dbt / 2)   # midpoint rule
+        bt += dbt
+        ts.append(t)
+        bs.append(bt)
+    minutes = t
+
+    def bt_of_t(x: float) -> float:
+        lo, hi = 0, len(ts) - 1
+        while hi - lo > 1:
+            mid = (lo + hi) // 2
+            if ts[mid] <= x:
+                lo = mid
+            else:
+                hi = mid
+        if ts[hi] == ts[lo]:
+            return bs[lo]
+        return bs[lo] + (bs[hi] - bs[lo]) * (x - ts[lo]) / (ts[hi] - ts[lo])
+
+    return _sample(bt_of_t, minutes, ror_at(knots, target))
+
+
+def band_minutes(timex: list[float], temps: list[float], drop: int,
+                 bands=((212, 250), (250, 290), (290, 320), (320, 345))) -> list[float]:
+    """Minutes between CHARGE and DROP spent in each BT band."""
+    out = [0.0] * len(bands)
+    for i in range(1, drop + 1):
+        for k, (a, b) in enumerate(bands):
+            if a <= temps[i] < b:
+                out[k] += (timex[i] - timex[i - 1]) / 60
+    return out
+
+
 def build(charge_bt: float, target: float, start_ror: float, end_ror: float,
           minutes: float | None) -> tuple[list[float], list[float], int]:
     """Return (timex, BT, drop_index)."""
@@ -162,11 +240,16 @@ def main() -> None:
                    help='force a roast length; start-ror is then derived instead of used')
     p.add_argument('--peak-ror', type=float, default=None,
                    help='COLD CHARGE: RoR rises to this peak before declining (e.g. 16)')
+    p.add_argument('--ror-knots', default=None,
+                   help="DESIGN BY TEMPERATURE: 'BT:RoR,...' e.g. '212:4.5,245:2,285:2,335:3' -- "
+                        'RoR is interpolated in BT, so minutes in a band = width / RoR there')
     p.add_argument('--peak-at', type=float, default=6.0,
                    help='minutes at which RoR peaks on a cold charge (default 6)')
     a = p.parse_args()
 
-    if a.peak_ror is not None:
+    if a.ror_knots:
+        timex, temps, drop = build_by_temp(a.charge, a.target, parse_knots(a.ror_knots))
+    elif a.peak_ror is not None:
         timex, temps, drop = build_cold(a.charge, a.target, a.start_ror,
                                         a.peak_ror, a.peak_at, a.end_ror)
     else:
@@ -181,8 +264,10 @@ def main() -> None:
     d['timeindex'] = [0, 0, 0, 0, 0, 0, drop, len(timex) - 1]
     d['title'] = title
     d['beans'] = f'Bay nut - dried; parametric curve, DROP {a.target:g}F'
+    shape = (f'RoR set by bean temperature ({a.ror_knots}). ' if a.ror_knots else
+             f'Parametric curve: RoR declines linearly to {a.end_ror:g} F/min at DROP. ')
     d['roastingnotes'] = (
-        f'Parametric curve: RoR declines linearly to {a.end_ror:g} F/min at DROP. '
+        shape +
         'Keep Air at 50% -- Air 90% stalled batch #24 for 10 minutes. Curve continues past '
         'DROP so SV never stops climbing. The machine cut AH by itself at BT 331F once, so '
         'expect to need MANUAL burner above ~330F. pidOffDROP=True: marking DROP cuts heat at once.')
@@ -204,7 +289,10 @@ def main() -> None:
     print(f'wrote {out}')
     print(f'  {title}')
     print(f'  CHARGE {a.charge:g}F -> DROP {temps[drop]:.1f}F at {timex[drop] / 60:.2f} min')
-    if a.peak_ror is not None:
+    if a.ror_knots:
+        print(f'  RoR by temperature: {a.ror_knots}  ->  {rors[0]:.2f} at charge, '
+              f'{rors[-1]:.2f} F/min at DROP')
+    elif a.peak_ror is not None:
         pk = max(range(len(rors)), key=lambda i: rors[i])
         print(f'  RoR {rors[0]:.2f} -> peak {rors[pk]:.2f} at {(timex[pk + 30]) / 60:.1f} min '
               f'-> {rors[-1]:.2f} F/min  (peak mode: rises then eases, by design)')
@@ -212,6 +300,9 @@ def main() -> None:
         print(f'  RoR {max(rors):.2f} -> {min(rors):.2f} F/min, '
               f'strictly declining: {all(rors[i] >= rors[i + 1] - 1e-9 for i in range(len(rors) - 1))}')
     print(f'  curve continues to {max(temps):.0f}F past DROP')
+    bands = band_minutes(timex, temps, drop)
+    print('  minutes per band: ' + '  '.join(
+        f'{lo}-{hi}F {m:.1f}' for (lo, hi), m in zip(((212, 250), (250, 290), (290, 320), (320, 345)), bands)))
 
 
 if __name__ == '__main__':
