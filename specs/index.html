@@ -48,10 +48,10 @@
     <p class="blocker"><strong>Remaining:</strong> Aug 7, 2026 — Phase A is built (artisanlib/mcp_server.py, read-only, 25 tests). Phase B needs THE FIRST WRITE EVER SENT TO THIS ROASTER, which kaleido-machine-adaptations gates behind a fan or drum command on a cold empty drum with the owner watching. Phase C (packaging) needs a PyInstaller build. Nothing here waits on an answer; it waits on standing at the machine.</p>
   </li>
   <li>
-    <a href="crack-listener.html">Listening for cracks, and using the machine's own state to know what to ignore</a>
+    <a href="crack-listener.html">Listening for pops, and teaching it to hear the subtle ones</a>
     <span class="tag tag-open">open</span>
-    <p>Record the roast, separate crack transients from drum and fan noise, and turn crack density into a number that can inform the drying phase. Artisan has no audio input of any kind today, so all of this is new. Low priority — filed to be ready, not to be built next.</p>
-    <p class="blocker"><strong>Remaining:</strong> Aug 7, 2026 — PARKED by its own priority. The lede says</p>
+    <p>Record every roast, find the pops — including the quiet ones a fixed threshold misses — with a model trained on the owner's own labels, and keep them as an overlay on the saved roast curve. It measures; it never acts on the machine. Phases 0–C touch no Artisan source: the recorder, detector and overlay all live in tools/pop_listener/.</p>
+    <p class="blocker"><strong>Remaining:</strong> Oct 26, 2026 — un-parked by the owner. Phase 0 needs the owner at the roaster for one recorded roast (hardware pass row 9). Phase A then waits on the retention decision. Nothing else waits.</p>
   </li>
   <li>
     <a href="control-handover-and-ui.html">Loading a plan is not consenting to be driven by it</a>
@@ -95,21 +95,20 @@
 <ol class="spec-order">
   <li><a href="control-handover-and-ui.html">control-handover-and-ui</a> — Loading a plan is not consenting to be driven by it<br /><span class="meta" style="margin:0">shares <code>src/artisanlib/main.py</code>, <code>src/artisanlib/pid_dialogs.py</code></span></li>
   <li><a href="background-nudge-as-data.html">background-nudge-as-data</a> — Nudging the background is a measurement, and Artisan throws it away<br /><span class="meta" style="margin:0">after control-handover-and-ui · shares <code>src/artisanlib/canvas.py</code>, <code>src/artisanlib/main.py</code></span></li>
-  <li><a href="crack-listener.html">crack-listener</a> — Listening for cracks, and using the machine's own state to know what to ignore<br /><span class="meta" style="margin:0">shares <code>src/artisanlib/main.py</code>, <code>src/requirements.txt</code></span></li>
-  <li><a href="mcp-server.html">mcp-server</a> — An MCP server inside Artisan, and the four things being outside it costs<br /><span class="meta" style="margin:0">after control-handover-and-ui · shares <code>src/artisanlib/main.py</code>, <code>src/requirements.txt</code></span></li>
+  <li><a href="mcp-server.html">mcp-server</a> — An MCP server inside Artisan, and the four things being outside it costs<br /><span class="meta" style="margin:0">after control-handover-and-ui · shares <code>src/artisanlib/main.py</code></span></li>
   <li><a href="roasting-ui.html">roasting-ui</a> — A roasting UI with only the buttons this roast needs<br /><span class="meta" style="margin:0">shares <code>src/artisanlib/main.py</code></span></li>
   <li><a href="kaleido-machine-adaptations.html">kaleido-machine-adaptations</a> — What this Kaleido actually reports, and where the fork drifted from it<br /><span class="meta" style="margin:0"><strong>1 decision waiting on the owner</strong> · shares <code>src/artisanlib/pid_dialogs.py</code>, <code>src/artisanlib/designer.py</code></span></li>
   <li><a href="designer-window.html">designer-window</a> — The Designer notes, triaged — a third of them are already built<br /><span class="meta" style="margin:0">after kaleido-machine-adaptations · shares <code>src/artisanlib/canvas.py</code>, <code>src/artisanlib/designer.py</code></span></li>
   <li><a href="designer-for-agents.html">designer-for-agents</a> — Two roast designers, and only one of them Claude can use<br /><span class="meta" style="margin:0"><strong>1 decision waiting on the owner</strong> · shares <code>src/artisanlib/designer.py</code></span></li>
+  <li><a href="crack-listener.html">crack-listener</a> — Listening for pops, and teaching it to hear the subtle ones<br /><span class="meta" style="margin:0"><strong>1 decision waiting on the owner</strong></span></li>
   <li><a href="heat-cutoff-override.html">heat-cutoff-override</a> — Who cuts the heat at 165 °C, and can software override it<br /><span class="meta" style="margin:0"><strong>2 decisions waiting on the owner</strong> · after kaleido-machine-adaptations</span></li>
 </ol>
 <div class="callout warn">
 <h4>Conflicts to resolve first</h4>
 <ul>
   <li>src/artisanlib/canvas.py is edited by 2 specs (background-nudge-as-data, designer-window). Sequence them; never work them in parallel sessions.</li>
-  <li>src/artisanlib/main.py is edited by 5 specs (background-nudge-as-data, control-handover-and-ui, crack-listener, mcp-server, roasting-ui). Sequence them; never work them in parallel sessions.</li>
+  <li>src/artisanlib/main.py is edited by 4 specs (background-nudge-as-data, control-handover-and-ui, mcp-server, roasting-ui). Sequence them; never work them in parallel sessions.</li>
   <li>src/artisanlib/pid_dialogs.py is edited by 2 specs (control-handover-and-ui, kaleido-machine-adaptations). Sequence them; never work them in parallel sessions.</li>
-  <li>src/requirements.txt is edited by 2 specs (crack-listener, mcp-server). Sequence them; never work them in parallel sessions.</li>
   <li>src/artisanlib/designer.py is edited by 3 specs (designer-for-agents, designer-window, kaleido-machine-adaptations). Sequence them; never work them in parallel sessions.</li>
 </ul>
 </div>
@@ -118,8 +117,14 @@
 <h2 id="decisions">Decisions waiting on the owner</h2>
 <p>Choices only the owner can make — answer in any Claude session (in chat, or edit the spec's <code>spec-decision</code> meta). A session records the answer in the owning spec and the next prune drops it from here. It never silently picks a default and buries it in a commit.</p>
 <!-- GENERATED:DECISIONS:START -->
-<p class="meta">4 decisions across 3 specs, generated from each spec's <code>spec-decision</code> meta. Answer one and it disappears from here on the next prune.</p>
+<p class="meta">5 decisions across 4 specs, generated from each spec's <code>spec-decision</code> meta. Answer one and it disappears from here on the next prune.</p>
 <ul class="spec-decision-list">
+  <li>
+    <a href="crack-listener.html">Listening for pops, and teaching it to hear the subtle ones</a>
+    <ul>
+      <li>Where does roast audio live and how long is it kept? Recommended: pop events kept forever inside the saved profile (the owner: &amp;quot;data that I want to keep&amp;quot;); labelled clips kept forever as the training set (a few MB); full roast recordings kept 60 days in ~/Music/RoastAudio — outside the Drive- and iCloud-synced folders, because they capture whatever is said in the room — then deleted; no audio ever leaves the Mac. Blocks Phase A; Phase 0's single test recording can go ahead now.</li>
+    </ul>
+  </li>
   <li>
     <a href="designer-for-agents.html">Two roast designers, and only one of them Claude can use</a>
     <ul>
@@ -202,6 +207,13 @@
   <td>Arms for the length of the test, steps the burner up gradually within the interlocks, reads BT/ET/RoR back.</td>
   <td>Stand at the machine with a hand on its own controls. Confirm the burner state on the machine's panel, not in software — this roaster reports no <code>HS</code>.</td>
 </tr>
+<tr>
+  <td>9</td>
+  <td>Record one roast with the MacBook's microphone</td>
+  <td>crack-listener Phase 0</td>
+  <td>Renders a spectrogram of the recording, pulls candidate clicks, and plays you ten of them. Decides the gate: pops findable → Phase A; nothing there → USB mic and repeat; still nothing → close the spec.</td>
+  <td>Put the MacBook as close to the drum as is safe — not on a hot surface, not in the exhaust. At ON, run the one <code>ffmpeg</code> command in the spec (first run asks for mic permission); press <code>q</code> after DROP. Note roughly when you heard pops. No heat is commanded by any of this — it is an ordinary roast with a recorder running.</td>
+</tr>
 </table>
 
 <h2 id="bottlenecks">Bottlenecks</h2>
@@ -211,7 +223,7 @@
   <li><strong>Nothing is proven against a <em>moving</em> roast.</strong> Updated Aug 6, 2026: the merge itself is now proven — 2359 tests pass with zero regressions, the app and the standalone designer both run from source. What remains unproven is behaviour under heat. Every temperature claim was measured on a machine at room temperature, and the interlocks have never refused a real command during a real roast. Prefer the phases that reach a watched, beanless heated run over the phases that add tools.</li>
   <li><del><strong>The fork's diffs contain edits nobody intended.</strong> <code>designer.py</code> and <code>main.py</code> have not been audited the same way.</del> <strong>✓ Audited Aug 6, 2026 — clean.</strong> <code>designer.py</code> is a strict superset of upstream's (zero upstream lines lost, verified by <code>git diff upstream/master -- src/artisanlib/designer.py | grep "^-"</code> returning nothing). <code>main.py</code>'s fork delta is coherent, and the merge restored <code>designerAction</code> to <code>__slots__</code> alongside the fork's two additions, with all 3 <code>setEnabled</code> call sites matching upstream. <code>canvas.py</code> and <code>pid_dialogs.py</code> are byte-identical to upstream. <strong>The collateral damage was confined to <code>pid_dialogs.py</code> and is fixed.</strong></li>
   <li><strong>A running bridge owns the roaster.</strong> Learned the hard way (hardware-pass row 2): one process holds the serial port, and if it is not Artisan then Artisan is blind. Never leave the bridge running across a change of topic, and never while anyone might roast.</li>
-  <li><strong>Lowest priority, by the owner's own call: <a href="crack-listener.html">crack-listener</a>.</strong> Filed to be ready, not to be built next. It also has the cheapest kill test in the whole folder — record one roast on a phone near the drum and listen back. If a human cannot hear cracks over the fan, close the spec. Do that before it is ever scheduled.</li>
+  <li><del><strong>Lowest priority, by the owner's own call: <a href="crack-listener.html">crack-listener</a>.</strong> Filed to be ready, not to be built next.</del> <strong>Superseded Oct 26, 2026 — the owner un-parked it:</strong> <em>"I'd like to have my Mac listen to the audio whenever it's roasting… because I want to reduce popping sounds."</em> The kill test still comes first and is unchanged in substance — record one roast and look for pops before any code — now done with the MacBook rather than a phone (hardware pass row 9). If pops cannot be found in that recording, close the spec. It no longer contends for <code>main.py</code> or <code>src/requirements.txt</code>: everything moved to <code>tools/pop_listener/</code>.</li>
   <li><strong>Rebase cost compounds.</strong> The longer this fork sits behind upstream, the more each spec's <code>spec-touches</code> hurts — and the 433-commit gap meant roasting on a knowingly-broken Kaleido RoR for months. Pull upstream before starting a phase, not after.</li>
 </ul>
 
