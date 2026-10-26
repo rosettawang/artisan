@@ -10,8 +10,9 @@ from __future__ import annotations
 
 import pytest
 
-from artisanlib.designer import (AUTO_HEAT_CUTOFF_F, DEFAULT_TAIL_MINUTES,
-                                 ROR_CEILING_F_PER_MIN, DesignerValidation, _parse_landmark)
+from artisanlib.designer import (ARRIVAL_ROR_WARN_F_PER_MIN, AUTO_HEAT_CUTOFF_F,
+                                 DEFAULT_TAIL_MINUTES, ROR_CEILING_F_PER_MIN,
+                                 DesignerValidation, _parse_landmark)
 
 
 class FakeData:
@@ -62,23 +63,61 @@ def test_two_landmarks_at_the_same_time_is_an_error() -> None:
     assert not d.validate().ok
 
 
-# -- the declining rate of rise rule --------------------------------------
+# -- rate of rise: rising is allowed; a fast arrival at DROP warns -------
+#
+# Until Oct 26, 2026 a rising RoR was an ERROR ("it must decline"). That was a
+# coffee principle, not a mistake made on this roaster -- the 32 recorded roasts
+# accelerate, and the owner's chosen plan dips and climbs. The rule that replaces
+# it comes from what did go wrong: #14 burnt at 339F, #15 golden at 335F.
 
 
-def test_rising_rate_of_rise_is_refused() -> None:
-    """The rule that catches the composite-median defaults."""
+def test_rising_rate_of_rise_is_allowed() -> None:
+    """The composite-median defaults this rule used to refuse."""
     d = FakeData([('CHARGE', 0, 180.0), ('DRY_END', 300, 200.0),
                   ('FC_START', 570, 230.0), ('DROP', 1320, 331.0)])
     v = d.validate()
-    assert not v.ok
-    assert any('must decline' in e for e in v.errors)
+    assert v.ok, str(v)
+    assert not any('decline' in m for m in v.errors + v.warnings)
 
 
-def test_the_error_names_both_segments() -> None:
-    d = FakeData([('CHARGE', 0, 180.0), ('DRY_END', 300, 200.0), ('DROP', 600, 260.0)])
+def test_the_mellow_plan_validates() -> None:
+    """The owner's Oct 26 shape: slow through 250-290F, faster after, slow arrival."""
+    d = FakeData([('CHARGE', 0, 212.0), ('DRY_END', 600, 250.0),
+                  ('FC_START', 1752, 290.0), ('FC_END', 2088, 320.0), ('DROP', 2320, 335.0)])
     v = d.validate()
-    msg = ' '.join(v.errors)
-    assert 'CHARGE' in msg and 'DRY_END' in msg and 'DROP' in msg
+    assert v.ok, str(v)
+    assert not any('arrives' in w for w in v.warnings), v.warnings
+
+
+def test_fast_arrival_at_drop_warns_but_passes() -> None:
+    d = FakeData([('CHARGE', 0, 212.0), ('FC_START', 900, 305.0), ('DROP', 1080, 335.0)])  # 10/min in
+    v = d.validate()
+    assert v.ok, str(v)
+    msg = ' '.join(v.warnings)
+    assert 'FC_START->DROP' in msg and 'arrives at 10.0' in msg
+    assert '24 s between golden and burnt' in msg       # 4F at 10F/min
+
+
+def test_slow_arrival_does_not_warn() -> None:
+    assert not any('arrives' in w for w in declining().validate().warnings)
+
+
+def test_arrival_at_the_limit_does_not_warn() -> None:
+    d = FakeData([('CHARGE', 0, 212.0), ('FC_START', 900, 305.0),
+                  ('DROP', 1200, 305.0 + ARRIVAL_ROR_WARN_F_PER_MIN * 5)])
+    assert not any('arrives' in w for w in d.validate().warnings)
+
+
+def test_arrival_warning_without_a_drop_uses_the_last_segment() -> None:
+    d = FakeData([('CHARGE', 0, 212.0), ('FC_START', 600, 300.0)])   # 8.8/min, no DROP
+    assert any('CHARGE->FC_START arrives' in w for w in d.validate().warnings)
+
+
+def test_arrival_rule_converts_for_celsius() -> None:
+    """Same physical roast in C: warns, and states the same window in seconds."""
+    d = FakeData([('CHARGE', 0, 100.0), ('FC_START', 900, 151.7), ('DROP', 1080, 168.3)], unit='C')
+    msg = ' '.join(d.validate().warnings)
+    assert 'arrives at 5.5' in msg and '24 s between golden and burnt' in msg
 
 
 def test_a_flat_rate_of_rise_is_allowed() -> None:
@@ -95,6 +134,15 @@ def test_above_the_ror_ceiling_warns_but_passes() -> None:
     v = d.validate()
     assert v.ok, str(v)
     assert any('sustains about' in w for w in v.warnings)
+
+
+def test_ceiling_converts_for_celsius() -> None:
+    """8 C/min is 14.4 F/min -- over the 12 F/min ceiling. Before Oct 26, 2026 the
+    ceiling was passed through c_delta_to() unchanged and read as 12 C/min, so this
+    curve passed silently for a Celsius user."""
+    d = FakeData([('CHARGE', 0, 100.0), ('DROP', 600, 180.0)], unit='C')
+    msg = ' '.join(d.validate().warnings)
+    assert 'sustains about 6.7' in msg, msg
 
 
 def test_at_the_ceiling_does_not_warn() -> None:

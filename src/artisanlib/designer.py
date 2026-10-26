@@ -767,6 +767,7 @@ class pointDlg(ArtisanDialog):
 
 import json
 import ast
+import copy
 import numpy as np
 from scipy.interpolate import UnivariateSpline
 
@@ -776,7 +777,7 @@ import matplotlib.pyplot as plt
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
 from matplotlib.figure import Figure
 
-from typing import Dict, Any
+from typing import Dict, Any, List, Optional
 
 # Additional imports for standalone designer
 try:
@@ -838,6 +839,18 @@ def c_delta_to(delta: float, unit: str) -> float:
     return round(delta * 9.0 / 5.0, 1) if unit == 'F' else delta
 
 
+def _rekey(d: Dict[str, Any], old: str, new: str) -> Dict[str, Any]:
+    """Rename a key without moving it. Dict order carries roast sequence here."""
+    return {(new if k == old else k): v for k, v in d.items()}
+
+
+def f_delta_to(delta: float, unit: str) -> float:
+    """Convert a Fahrenheit *difference* to `unit`. The machine constants below are
+    in Fahrenheit; passing them to c_delta_to() returned them unchanged for a
+    Celsius user, so a 12 F/min ceiling became 12 C/min (21.6 F/min)."""
+    return delta if unit == 'F' else delta * 5.0 / 9.0
+
+
 # ---------------------------------------------------------------------------
 # What this machine has taught us, in one place
 # ---------------------------------------------------------------------------
@@ -853,6 +866,8 @@ def c_delta_to(delta: float, unit: str) -> float:
 
 ROR_CEILING_F_PER_MIN: float = 12.0   # sustained rate of rise this machine can hold
 AUTO_HEAT_CUTOFF_F: float = 331.0     # BT at which the machine cuts its own auto-heat
+GOLDEN_TO_BURNT_F: float = 4.0        # #15 golden at 335F, #14 burnt at 339F, same day
+ARRIVAL_ROR_WARN_F_PER_MIN: float = 6.0  # faster than this into DROP leaves < 40 s to time it
 DEFAULT_TAIL_MINUTES: float = 5.0     # how far a curve must continue past DROP
 
 
@@ -946,6 +961,52 @@ class DesignerData:
         
         # Events and alarms
         self.events = []
+
+        # Undo history for the landmarks (Designer note 1.7). Kept in the model so
+        # it is testable without a window and shared by every way a landmark
+        # changes: dragging a point, Apply, and the enable checkboxes.
+        self._undo: List[Dict[str, Dict[str, Any]]] = []
+        self._redo: List[Dict[str, Dict[str, Any]]] = []
+
+    UNDO_LIMIT = 100
+
+    def checkpoint(self) -> None:
+        """Record the landmarks as they are now, before a change is made."""
+        self._undo.append(copy.deepcopy(self.landmarks))
+        del self._undo[:-self.UNDO_LIMIT]
+        self._redo.clear()
+
+    def drop_checkpoint_if_unchanged(self) -> None:
+        """Forget the last checkpoint if nothing changed since it -- a click on a
+        point that never moved, or Apply with nothing edited, is not an undo step."""
+        if self._undo and self._undo[-1] == self.landmarks:
+            self._undo.pop()
+
+    def clear_history(self) -> None:
+        self._undo.clear()
+        self._redo.clear()
+
+    @property
+    def can_undo(self) -> bool:
+        return bool(self._undo)
+
+    @property
+    def can_redo(self) -> bool:
+        return bool(self._redo)
+
+    def undo(self) -> bool:
+        if not self._undo:
+            return False
+        self._redo.append(copy.deepcopy(self.landmarks))
+        self.landmarks = self._undo.pop()
+        return True
+
+    def redo(self) -> bool:
+        if not self._redo:
+            return False
+        self._undo.append(copy.deepcopy(self.landmarks))
+        self.landmarks = self._redo.pop()
+        return True
     
     def enabled_landmarks(self) -> list:
         """(name, time, BT) for the landmarks in play, ordered by time."""
@@ -991,17 +1052,28 @@ class DesignerData:
 
         rors = self.segment_rors()
 
-        # Rate of rise must decline. A curve that speeds up mid-roast asks the
-        # machine to accelerate a mass that is getting harder to heat.
-        for (n1, n2, r1), (n3, n4, r2) in zip(rors, rors[1:]):
-            if r2 > r1 + 0.05:
-                v.errors.append(
-                    f'rate of rise increases from {r1:.1f} to {r2:.1f} deg/min '
-                    f'({n1}->{n2} then {n3}->{n4}); it must decline through the roast')
+        # A rising rate of rise is NOT checked. It was an error until Oct 26, 2026,
+        # on the coffee-roasting principle that RoR must decline -- which broke this
+        # docstring's own rule: nothing on this roaster ever went wrong that way.
+        # Across 32 recorded roasts RoR rises (median 3.9 F/min in the first quarter,
+        # 10.4 in the last), and the owner's chosen "mellow" plan dips through
+        # 250-290F and climbs again. What did go wrong is the ARRIVAL: roast #14
+        # burnt at 339F on the same day #15 came out golden at 335F, so the rate
+        # into DROP decides whether the drop can be timed at all.
+        drop_segments = [s for s in rors if s[1] == 'DROP'] or rors[-1:]
+        if drop_segments:
+            n1, n2, r = drop_segments[0]
+            limit = f_delta_to(ARRIVAL_ROR_WARN_F_PER_MIN, self.temp_unit)
+            window = f_delta_to(GOLDEN_TO_BURNT_F, self.temp_unit)
+            if r > limit:
+                v.warnings.append(
+                    f'{n1}->{n2} arrives at {r:.1f} deg/min, which leaves about '
+                    f'{window / r * 60:.0f} s between golden and burnt; slow the approach '
+                    f'to DROP if the drop needs to be timed')
 
         # The ceiling is a warning, not an error: it is a limit of this machine
         # rather than an impossibility, and a short burst may be intentional.
-        ceiling = ROR_CEILING_F_PER_MIN if self.temp_unit == 'F' else c_delta_to(ROR_CEILING_F_PER_MIN, 'C')
+        ceiling = f_delta_to(ROR_CEILING_F_PER_MIN, self.temp_unit)
         for n1, n2, r in rors:
             if r > ceiling:
                 v.warnings.append(
@@ -1641,6 +1713,7 @@ class ProfileCanvas(FigureCanvas):
                 self.dragging = True
                 self.drag_landmark = info['landmark']
                 self.drag_type = info['type']
+                self.data.checkpoint()
                 break
                 
     def on_release(self, event):
@@ -1649,6 +1722,7 @@ class ProfileCanvas(FigureCanvas):
             self.dragging = False
             self.drag_landmark = None
             self.drag_type = None
+            self.data.drop_checkpoint_if_unchanged()
             # Notify parent window to update UI
             if hasattr(self, 'parent_window'):
                 self.parent_window.refresh_ui()
@@ -1682,6 +1756,7 @@ class StandaloneDesignerWindow(QMainWindow):
         super().__init__()
         self.data = DesignerData()
         self.landmark_widgets = {}
+        self.landmark_checkboxes: Dict[str, Any] = {}
         self.setup_ui()
         self.load_settings()
         
@@ -1704,9 +1779,20 @@ class StandaloneDesignerWindow(QMainWindow):
                 from PyQt5.QtGui import QShortcut, QKeySequence
                 from PyQt5.QtCore import Qt
             
-        # Cmd+S (or Ctrl+S) to save draft
+        # Cmd+S saves to the current draft, Cmd+Shift+S always asks (note 1.12).
+        # Until Oct 26, 2026 Cmd+S always opened a Save dialog -- i.e. it was Save As.
+        self._draft_path: Optional[str] = None
         save_shortcut = QShortcut(QKeySequence.StandardKey.Save, self)
-        save_shortcut.activated.connect(self.save_draft_profile)
+        save_shortcut.activated.connect(self.save_draft_quick)
+        save_as_shortcut = QShortcut(QKeySequence.StandardKey.SaveAs, self)
+        save_as_shortcut.activated.connect(self.save_draft_profile)
+
+        # Cmd+Z / Cmd+Shift+Z undo and redo landmark changes (note 1.7). A focused
+        # text field keeps its own Cmd+Z for the text being typed, as on any Mac.
+        undo_shortcut = QShortcut(QKeySequence.StandardKey.Undo, self)
+        undo_shortcut.activated.connect(self.undo_landmarks)
+        redo_shortcut = QShortcut(QKeySequence.StandardKey.Redo, self)
+        redo_shortcut.activated.connect(self.redo_landmarks)
         
         # Central widget
         central_widget = QWidget()
@@ -1821,6 +1907,7 @@ class StandaloneDesignerWindow(QMainWindow):
             else:
                 # Editable names for other landmarks
                 checkbox = QCheckBox()
+                self.landmark_checkboxes[name] = checkbox
                 checkbox.setChecked(data['enabled'])
                 checkbox.setMinimumHeight(25)
                 checkbox.toggled.connect(lambda checked, n=name: self.toggle_landmark(n, checked))
@@ -1977,6 +2064,7 @@ class StandaloneDesignerWindow(QMainWindow):
         
     def toggle_landmark(self, name: str, enabled: bool):
         """Toggle landmark enabled state"""
+        self.data.checkpoint()
         self.data.landmarks[name]['enabled'] = enabled
         self.canvas.update_plot()
         
@@ -2047,18 +2135,36 @@ class StandaloneDesignerWindow(QMainWindow):
                     if new_name and new_name != old_name and old_name not in ('CHARGE', 'DROP'):
                         landmarks_to_rename.append((old_name, new_name))
 
+            self.data.checkpoint()
             for name, entry in staged.items():
                 self.data.landmarks[name] = entry
 
             for old_name, new_name in landmarks_to_rename:
                 if new_name not in self.data.landmarks:  # avoid collisions
-                    self.data.landmarks[new_name] = self.data.landmarks.pop(old_name)
-                    if old_name in self.landmark_widgets:
-                        self.landmark_widgets[new_name] = self.landmark_widgets.pop(old_name)
+                    # Re-key IN PLACE. The ordering check above takes roast sequence
+                    # from dict position, and until Oct 26, 2026 a rename did
+                    # pop()-then-insert, which moved the landmark to the end -- so the
+                    # next Apply refused with "<renamed> must come after DROP".
+                    # The checkbox and name tables were not re-keyed at all: the
+                    # checkbox kept the old name and raised KeyError on its next toggle.
+                    self.data.landmarks = _rekey(self.data.landmarks, old_name, new_name)
+                    self.landmark_widgets = _rekey(self.landmark_widgets, old_name, new_name)
+                    if hasattr(self, 'landmark_name_widgets'):
+                        self.landmark_name_widgets = _rekey(self.landmark_name_widgets, old_name, new_name)
+                    if old_name in self.landmark_checkboxes:
+                        self.landmark_checkboxes = _rekey(self.landmark_checkboxes, old_name, new_name)
+                        box = self.landmark_checkboxes[new_name]
+                        box.toggled.disconnect()
+                        box.toggled.connect(lambda checked, n=new_name: self.toggle_landmark(n, checked))
 
             if landmarks_to_rename:
+                # A rename re-keys the widget table as well as the data, so an undo
+                # step from before it would no longer line up with the fields on
+                # screen. Undo stops here rather than restoring a desynced state.
+                self.data.clear_history()
                 self.refresh_ui()
             else:
+                self.data.drop_checkpoint_if_unchanged()
                 self.canvas.update_plot()
         except Exception as e:  # pylint: disable=broad-except
             QMessageBox.critical(self, 'Changes not applied',
@@ -2252,8 +2358,29 @@ class StandaloneDesignerWindow(QMainWindow):
             self.events_layout.addWidget(item_widget)
             
         
+    def undo_landmarks(self):
+        if self.data.undo():
+            self.refresh_ui()
+            self.canvas.update_plot()
+
+    def redo_landmarks(self):
+        if self.data.redo():
+            self.refresh_ui()
+            self.canvas.update_plot()
+
+    def save_draft_quick(self):
+        """Cmd+S: save over the current draft without asking; ask only the first time."""
+        if not self._draft_path:
+            self.save_draft_profile()
+            return
+        try:
+            self.data.save_to_file(self._draft_path)
+            self.statusBar().showMessage(f'Saved {self._draft_path}', 4000)
+        except Exception as e:  # pylint: disable=broad-except
+            QMessageBox.critical(self, "Save Failed", f"Failed to save draft: {e}")
+
     def save_draft_profile(self):
-        """Save current points/landmarks as draft file (adsg format)"""
+        """Save As: always asks where (Cmd+Shift+S)."""
         filename, _ = QFileDialog.getSaveFileName(
             self, "Save Draft", f"{self.data.profile_name}.adsg", 
             "Artisan Designer files (*.adsg);;All files (*.*)"
@@ -2265,6 +2392,7 @@ class StandaloneDesignerWindow(QMainWindow):
                 
             try:
                 self.data.save_to_file(filename)
+                self._draft_path = filename
                 QMessageBox.information(self, "Draft Saved", 
                     f"Design draft saved to {filename}\n\n"
                     "This contains your points and can be loaded later for editing.")
@@ -2374,7 +2502,9 @@ class StandaloneDesignerWindow(QMainWindow):
         if filename:
             try:
                 self.data.load_from_file(filename)
-                
+                self.data.clear_history()
+                self._draft_path = filename
+
                 self.refresh_ui()
                 self.canvas.update_plot()
                 QMessageBox.information(self, "Draft Loaded", 
@@ -2404,6 +2534,11 @@ class StandaloneDesignerWindow(QMainWindow):
             widgets['time'].setText(stringfromseconds_standalone(data['time']))
             widgets['bt'].setText(f"{data['BT']:.1f}")
             widgets['et'].setText(f"{data['ET']:.1f}")
+            box = self.landmark_checkboxes.get(name)
+            if box is not None and box.isChecked() != data['enabled']:
+                box.blockSignals(True)       # or it would record an undo step
+                box.setChecked(data['enabled'])
+                box.blockSignals(False)
             
         self.curviness_combo.setCurrentIndex(self.data.curviness - 1)
         

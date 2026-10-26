@@ -7,6 +7,7 @@
   <meta name="spec-status" content="open" />
   <meta name="spec-touches" content="src/artisanlib/designer.py src/artisanlib/canvas.py" />
   <meta name="spec-needs" content="kaleido-machine-adaptations" />
+  <meta name="spec-blocker" content="Oct 26, 2026 -- everything buildable is built: 1.7 undo/redo and 1.12 save shortcuts shipped today; 1.2, 1.3 and 1.6 turned out answered or already built. What remains needs the owner: 1.9 and the background-controller note need restating, fig 1/fig 2 needs the two screenshots, and hardware pass row 8 needs one click to reproduce the 18-minute revert. The defaults question moved to designer-for-agents." />
   <link rel="stylesheet" href="spec.css" />
 </head>
 <body>
@@ -111,21 +112,36 @@ self.designertimeinit = [0, 4*60, 9*60, 11*60, 12*60, 12.5*60, 13*60, 17*60]
 <p><strong>1.6 — there is no 99-minute cap.</strong> A 150-minute roast exports fine, writing 155.0 minutes including the tail. The validator allows three digits of minutes. As suspected, this was fixed upstream at some point in the 433 commits; nothing to do.</p>
 </div>
 
+<div class="callout">
+<h4>Built Oct 26, 2026 — undo/redo (1.7), the save shortcuts (1.12), and two rename defects</h4>
+<p><strong>1.7 — ⌘Z / ⌘⇧Z undo and redo landmark changes.</strong> The history lives in <code>DesignerData</code> (<code>checkpoint()</code>, <code>undo()</code>, <code>redo()</code>, 100 steps), so it is shared by every way a landmark changes: dragging a point, Apply, and the enable checkboxes. A click that never moves a point, or Apply with nothing edited, records no step. A focused text field keeps its own ⌘Z for the text being typed. Redo is ⌘⇧Z as the spec recommended, not the requested ⌘X, which is Cut.</p>
+<p><strong>One deliberate limit: undo stops at a rename.</strong> A rename re-keys the field tables as well as the data, so an undo step from before it would restore values that no longer line up with the fields on screen. Rather than risk that, a rename clears the history.</p>
+<p><strong>1.12 — the spec was half stale.</strong> ⌘S was already bound (since the 2025 consolidation), but it always opened a Save dialog, so it behaved as Save As. Now ⌘S saves over the current draft without asking (asking only the first time) and ⌘⇧S always asks. Loading a draft makes it the current file.</p>
+<p><strong>Two pre-existing defects found by the tests and fixed:</strong></p>
+<ul>
+  <li><strong>After any rename, the next Apply refused.</strong> Apply takes roast order from dict position, and a rename did <code>pop()</code>-then-insert, moving the landmark to the end — so the next Apply said <em>"DRY_END_R must come after DROP"</em> with nothing actually wrong. This is the same family as the "clicking apply reverts" notes. Renames now re-key in place.</li>
+  <li><strong>A renamed landmark's checkbox raised <code>KeyError</code>.</strong> It kept calling <code>toggle_landmark()</code> with the old name, and the name table kept the old key. Both now follow the rename.</li>
+</ul>
+<p><strong>How it was verified without clicking:</strong> 8 model tests run headless; 8 window tests build a real <code>StandaloneDesignerWindow</code> under offscreen Qt and call the same methods the shortcuts call, including checking that undoing a toggle restores the checkbox <em>without</em> recording a step. Any <code>QMessageBox</code> in those tests is a failure that names its text — a modal dialog under offscreen Qt waits forever, and the suite hung that way once while this was built. Upstream's own tests replace <code>QApplication</code> with a mock in the shared process, so the window tests also run in a clean subprocess on every full-suite run. <strong>2603 passed</strong>, 11 failed — the same upstream ones. <strong>Not verified:</strong> actually pressing the keys — that needs a person.</p>
+</div>
+
 <h2>Genuinely unbuilt</h2>
 
 <table>
   <tr><th>Note</th><th>Finding</th></tr>
-  <tr><td><strong>1.2</strong> Shorter <code>.alog</code> intervals so the file is smaller</td><td>Sample spacing is <code>qmc.delay</code> (<code>canvas.py:617</code>), the live sampling interval — a designed profile has no sampling, so its point count comes from how the curve is interpolated on export. <strong>Needs measuring before it is specified:</strong> export one profile and count points. Note the request is self-contradictory as written — <em>shorter</em> intervals mean <em>more</em> points and a <em>bigger</em> file. Presumably "longer intervals, smaller file" is meant.</td></tr>
-  <tr><td><strong>1.3</strong> Designer time range should match the roast</td><td>Real, and mostly falls out of the 1.1 fix. The axis today comes from the defaults, not from the profile being designed.</td></tr>
-  <tr><td><strong>1.6</strong> "Cannot make a roast greater than 99 minutes, set limit to 3 hours"</td><td><strong>Probably already fixed upstream.</strong> The time validator is <code>^-?[0-9]?[0-9]?[0-9][:,h][0-5][0-9]$</code> (<code>designer.py:204</code>) — three digits of minutes, so 999:59, well past three hours. The 99-minute cap could not be found anywhere in 4.2.1. <em>Re-test before building anything;</em> these notes predate 433 upstream commits.</td></tr>
-  <tr><td><strong>1.7</strong> Undo/redo for drawing</td><td>Real — no undo machinery exists in <code>designer.py</code>. Note the requested keys are ⌘Z and ⌘X; ⌘X is Cut. Standard redo is ⌘⇧Z, and that is what this should use unless the owner insists.</td></tr>
+  <tr><td><del><strong>1.2</strong> Shorter <code>.alog</code> intervals so the file is smaller</del></td><td><strong>Answered Aug 7 (callout above).</strong> <del>Sample spacing is <code>qmc.delay</code> (<code>canvas.py:617</code>), the live sampling interval — a designed profile has no sampling, so its point count comes from how the curve is interpolated on export. <strong>Needs measuring before it is specified:</strong> export one profile and count points. Note the request is self-contradictory as written — <em>shorter</em> intervals mean <em>more</em> points and a <em>bigger</em> file. Presumably "longer intervals, smaller file" is meant.</del></td></tr>
+  <tr><td><del><strong>1.3</strong> Designer time range should match the roast</del></td><td><strong>Already built — corrected Oct 26, 2026.</strong> <del>Real, and mostly falls out of the 1.1 fix. The axis today comes from the defaults, not from the profile being designed.</del> <code>ProfileCanvas</code> sets the axis to <code>max(time_curve) * 1.1</code> and scales tick spacing to the span, and has since the 2025 consolidation commit. The axis follows the curve being designed.</td></tr>
+  <tr><td><del><strong>1.6</strong> "Cannot make a roast greater than 99 minutes, set limit to 3 hours"</del></td><td><strong>Answered Aug 7 (callout above); re-checked Oct 26</strong> — the Apply parser accepts 100:00, 150:00 and 180:00. <del><strong>Probably already fixed upstream.</strong> The time validator is <code>^-?[0-9]?[0-9]?[0-9][:,h][0-5][0-9]$</code> (<code>designer.py:204</code>) — three digits of minutes, so 999:59, well past three hours. The 99-minute cap could not be found anywhere in 4.2.1. <em>Re-test before building anything;</em> these notes predate 433 upstream commits.</del></td></tr>
+  <tr><td><del><strong>1.7</strong> Undo/redo for drawing</del></td><td><strong>Built Oct 26, 2026.</strong> <del>Real — no undo machinery exists in <code>designer.py</code>. Note the requested keys are ⌘Z and ⌘X; ⌘X is Cut. Standard redo is ⌘⇧Z, and that is what this should use unless the owner insists.</del></td></tr>
   <tr><td><strong>1.9</strong> ".adsg → .alog by clicking Designer in the toolbar"</td><td>Needs restating. Both designers already export <code>.alog</code>; what is unclear is whether this asks for a <em>toolbar button</em> that converts without opening the editor. Treat as blocked on clarification, not as work.</td></tr>
-  <tr><td><strong>1.12</strong> ⌘S saves points, ⌘⇧S saves as</td><td>Real and small. The save paths exist; only the shortcuts are missing. Pairs naturally with 1.11.</td></tr>
+  <tr><td><del><strong>1.12</strong> ⌘S saves points, ⌘⇧S saves as</del></td><td><strong>Built Oct 26, 2026.</strong> <del>Real and small. The save paths exist; only the shortcuts are missing.</del> ⌘S was already bound but behaved as Save As; see the callout above.</td></tr>
   <tr><td><strong>Background controller</strong> open beside the main page</td><td>Under-specified. Artisan has a background profile concept already; whether this means a non-modal window for it, or something else, cannot be told from one line. Blocked on clarification.</td></tr>
   <tr><td><strong>fig 1 / fig 2</strong> "this button turns fig 1 into fig 2"</td><td>Unspecifiable — the images did not survive with the notes. <strong>Not a decision, a missing artifact:</strong> either the owner reproduces the two screenshots or the item is dropped. Parked until then; it blocks nothing.</td></tr>
 </table>
 
 <h2>The roast data in these notes should become the defaults</h2>
+
+<p><strong>Oct 26, 2026:</strong> what the defaults should be is now one decision, owned by <a href="designer-for-agents.html">designer-for-agents</a> — the measured medians or the owner's Oct 26 mellow plan. This section is kept as the evidence behind it, not as a second place to decide.</p>
 
 <p>The notes carry real observations from the owner's roasting, and they are worth keeping somewhere durable because they contradict what the designer assumes:</p>
 
