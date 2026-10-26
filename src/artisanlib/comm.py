@@ -201,11 +201,14 @@ class nonedevDlg(QDialog):
         self.btEdit.setValidator(QIntValidator(0, 1000, self.btEdit))
         self.btEdit.setFocus()
         self.ETbox = QCheckBox(QApplication.translate('CheckBox','ET'))
+        self.ETbox.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         if self.aw.qmc.manuallogETflag:
             self.ETbox.setChecked(True)
+            self.etEdit.selectAll()
         else:
             self.ETbox.setChecked(False)
             self.etEdit.setVisible(False)
+            self.btEdit.selectAll()
         self.ETbox.stateChanged.connect(self.changemanuallogETflag)
         self.okButton = QPushButton(QApplication.translate('Button','OK'))
         self.cancelButton = QPushButton(QApplication.translate('Button','Cancel'))
@@ -591,7 +594,12 @@ class serialport:
                                    self.MQTT_56,                     #203
                                    self.MQTT_78,                     #204
                                    self.MQTT_910,                    #205
-                                   self.MQTT_1112                    #206
+                                   self.MQTT_1112,                   #206
+                                   self.MODBUS_1112,                 #207
+                                   self.Santoker_XY,                 #208
+                                   self.SR900,                       #209
+                                   self.SR900_HeaterFan,             #210
+                                   self.SR900_State,                 #211
                                    ]
         #string with the name of the program for device #27
         self.externalprogram:str = 'test.py'
@@ -707,8 +715,8 @@ class serialport:
             self.aw.qmc.updateLargePIDLCDs(sv='', duty='')
             return self.aw.qmc.timeclock.elapsedMilli(),-1,-1
         lcdformat = ('%.1f' if self.aw.qmc.LCDdecimalplaces else '%.0f')
-        if (self.aw.qmc.device == 19 and not self.aw.pidcontrol.externalPIDControl()) or \
-                (self.aw.qmc.device in {29, 79} and not self.aw.pidcontrol.externalPIDControl()):
+        if not self.aw.pidcontrol.externalPIDControl() and \
+            (self.aw.qmc.device == 19 or self.aw.qmc.device in {29, 79}):
                 # TC4 (19) or MODBUS/S7 (29/79) with Artisan Software PID
             duty = self.aw.qmc.pid.getDuty()
             duty = (-1.0 if duty is None else min(100.0, max(-100.0, duty)))
@@ -1664,6 +1672,9 @@ class serialport:
     def MODBUS_910(self) -> tuple[float,float,float]:
         return self.aw.extraMODBUStx,self.aw.extraMODBUStemps[9],self.aw.extraMODBUStemps[8]
 
+    def MODBUS_1112(self) -> tuple[float,float,float]:
+        return self.aw.extraMODBUStx,self.aw.extraMODBUStemps[11],self.aw.extraMODBUStemps[10]
+
     def HH802U(self) -> tuple[float,float,float]:
         tx = self.aw.qmc.timeclock.elapsedMilli()
         t2,t1 = self.HH806AUtemperature()
@@ -2130,6 +2141,15 @@ class serialport:
             t1 = t2 = -1
         return tx,t1,t2 # time, Board (chan2), IR (chan1)
 
+    def Santoker_XY(self) -> tuple[float,float,float]:
+        tx = self.aw.qmc.timeclock.elapsedMilli()
+        if self.aw.santoker is not None:
+            t1 = self.aw.santoker.getETlegacy()
+            t2 = self.aw.santoker.getBTlegacy()
+        else:
+            t1 = t2 = -1
+        return tx,t1,t2 # time, ET Legacy (chan2), BT Legacy (chan1)
+
     def Santoker_RR(self) -> tuple[float,float,float]:
         tx = self.aw.qmc.timeclock.elapsedMilli()
         if self.aw.santoker is not None:
@@ -2390,6 +2410,57 @@ class serialport:
             t1 = self.aw.ikawa.humidity_roc_dir
             t2 = self.aw.ikawa.humidity_roc
         return tx,t1,t2 # time, Humidity/Moisture RoR Direction (chan2), Humidity/Moisture RoR (chan1)
+
+    def SR900(self) -> tuple[float,float,float]:
+        tx = self.aw.qmc.timeclock.elapsedMilli()
+        t1:float = -1
+        t2:float = -1
+        if self.aw.sr900 is not None:
+            self.aw.sr900.TX = tx
+            t1 = self.aw.sr900.ET
+            t2 = self.aw.sr900.BT
+            if self.aw.qmc.mode == 'C':
+                # the roaster reports natively in Fahrenheit
+                if t1 != -1:
+                    t1 = fromFtoCstrict(t1)
+                if t2 != -1:
+                    t2 = fromFtoCstrict(t2)
+
+            # autoCHARGE/autoDROP triggered by machine.
+            # A fluid bed is charged into a cold chamber and its BT rises monotonically from ambient,
+            # so there is no BT break for the generic autoCHARGE detection to find and CHARGE has to
+            # come from the roaster. Both states are reported whether they were entered by our own
+            # command or at the roaster itself, and also when Artisan connects to a roast already
+            # under way, for which the roaster sends no STARTED at all
+            if self.aw.qmc.flagstart:
+                if self.aw.qmc.timeindex[0] == -1 and self.aw.sr900.isRoasting:
+                    self.aw.qmc.markChargeSignal.emit(True) # CHARGE
+                elif (self.aw.qmc.timeindex[0] > -1 and self.aw.qmc.timeindex[6] == 0 and
+                        self.aw.sr900.isCooling):
+                    self.aw.qmc.markDropSignal.emit(True) # DROP
+        return tx,t1,t2 # time, ET (chan2), BT (chan1)
+
+    def SR900_HeaterFan(self) -> tuple[float,float,float]:
+        tx = self.aw.qmc.timeclock.elapsedMilli()
+        t1:float = -1
+        t2:float = -1
+        if self.aw.sr900 is not None:
+            if self.aw.sr900.TX:
+                tx = self.aw.sr900.TX
+            t1 = self.aw.sr900.fan
+            t2 = self.aw.sr900.heater
+        return tx,t1,t2 # time, Fan (chan2), Heater (chan1)
+
+    def SR900_State(self) -> tuple[float,float,float]:
+        tx = self.aw.qmc.timeclock.elapsedMilli()
+        t1:float = -1
+        t2:float = -1
+        if self.aw.sr900 is not None:
+            if self.aw.sr900.TX:
+                tx = self.aw.sr900.TX
+            t1 = self.aw.sr900.roast_time
+            t2 = self.aw.sr900.state
+        return tx,t1,t2 # time, roast time (chan2), State (chan1)
 
     def TEVA18B(self) -> tuple[float,float,float]:
         tx = self.aw.qmc.timeclock.elapsedMilli()

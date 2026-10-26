@@ -122,7 +122,7 @@ DATA_FILES = [
         (r'includes/Machines', './Machines'),
         (r'includes/Themes', './Themes'),
         (r'includes/Icons', './Icons'),
-        (r'includes/logging.yaml', '.')
+        (r'includes/logging.json', '.')
 ]
 
 # add Artisan translations to DATA_FILES
@@ -277,6 +277,7 @@ Qt_modules = [
     'QtNetwork',
     'QtDBus',
     'QtPdf',
+    'QtSvgWidgets',
 ]
 Qt_frameworks = [module + '.framework' for module in Qt_modules]
 
