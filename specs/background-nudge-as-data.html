@@ -1,10 +1,11 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nudging the background is a measurement, and Artisan throws it away</title>
-<meta content="open" name="spec-status"/>
-<meta content="Oct 26, 2026 -- PARKED, and the Aug reason was wrong. It said steps 3-4 only need elapsed time while roasts accumulate nudge data. 11 weeks later zero profiles carry backgroundprofile_moved_x/_y, for two reasons: (1) autosave pointed at a renamed folder, so nothing was saved Aug 8 - Oct 26 (fixed Oct 26); (2) the decisive one -- every roast is recorded by release Artisan 4.2.0, which does not contain this spec's steps 1-2 at all. Data can only start accumulating once roasts run on the fork; see the decision in mcp-server." name="spec-blocker"/>
-<meta content="src/artisanlib/canvas.py src/artisanlib/main.py" name="spec-touches"/>
-<meta content="control-handover-and-ui" name="spec-needs"/>
+<meta name="spec-status" content="open" />
+<meta name="spec-blocker" content="Nov 28, 2026 -- the owner roasts on the official release by choice (see mcp-server), so steps 1-2, which live inside this fork, will never record a roast. Steps 3-4 analyse data that cannot now accumulate. Waiting on the decision below." />
+<meta name="spec-decision" content="Offer steps 1-2 (persisting how far the background was moved, and when) to upstream as a pull request, or close this spec? Recommended: offer it upstream together with the CP210x message from kaleido-machine-adaptations -- it is small, generic and not bay-nut specific -- and close the spec if upstream declines. Sending it publishes code under the owner's GitHub account, which is why it is hers to decide. Blocks steps 3-4." />
+<meta name="spec-touches" content="src/artisanlib/canvas.py src/artisanlib/main.py" />
+<meta name="spec-needs" content="control-handover-and-ui" />
 <style>
 :root{
   --fg:#1a1a1a;--muted:#666;--line:#e2e2e2;--accent:#2b6cb0;--bg:#fff;--sum:#f5f6f8;

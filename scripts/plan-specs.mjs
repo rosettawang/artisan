@@ -43,6 +43,15 @@
  */
 
 import { readdir, readFile, writeFile, stat } from 'node:fs/promises';
+
+// Meta tags are matched below as name= then content=. HTML rewriters (an
+// HTML parser re-serialising a page, a formatter) can emit the attributes in
+// the other order, and then every spec-* meta silently disappears from the
+// dashboard. Normalise to name-first before matching. Learned Nov 28, 2026,
+// when a bulk conversion alphabetised them and the index lost every blocker.
+const normalizeMetas = (html) =>
+  html.replace(/<meta\s+content=(["'])([\s\S]*?)\1\s+name=(["'])(spec-[a-z-]+)\3\s*\/?>/gi,
+               (_, _q1, content, _q3, name) => `<meta name="${name}" content="${content}" />`);
 import { existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -113,7 +122,7 @@ const files = (await readdir(SPECS_DIR)).filter(
 
 const specs = [];
 for (const file of files) {
-  const html = await readFile(join(SPECS_DIR, file), 'utf8');
+  const html = normalizeMetas(await readFile(join(SPECS_DIR, file), 'utf8'));
   const status = (meta(html, 'spec-status') || 'open').toLowerCase();
   if (status === 'canonical' || status === 'done') continue;
 

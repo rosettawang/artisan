@@ -27,7 +27,15 @@ const RULES = join(ROOT, 'CLAUDE.md');
 const INDEX = 'index.html';
 const DRY = process.argv.includes('--dry-run');
 
-const read = (f) => readFile(join(SPECS_DIR, f), 'utf8');
+// Meta tags are matched below as name= then content=. HTML rewriters (an
+// HTML parser re-serialising a page, a formatter) can emit the attributes in
+// the other order, and then every spec-* meta silently disappears from the
+// dashboard. Normalise to name-first before matching. Learned Nov 28, 2026,
+// when a bulk conversion alphabetised them and the index lost every blocker.
+const normalizeMetas = (html) =>
+  html.replace(/<meta\s+content=(["'])([\s\S]*?)\1\s+name=(["'])(spec-[a-z-]+)\3\s*\/?>/gi,
+               (_, _q1, content, _q3, name) => `<meta name="${name}" content="${content}" />`);
+const read = async (f) => normalizeMetas(await readFile(join(SPECS_DIR, f), 'utf8'));
 
 /* --------------------------------------------------- spec-pass mirroring -- *
  * The spec-pass rule is authored ONCE, in CLAUDE.md, because that is the file

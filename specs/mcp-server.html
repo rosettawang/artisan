@@ -1,11 +1,11 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>An MCP server inside Artisan, and the four things being outside it costs</title>
-<meta content="open" name="spec-status"/>
-<meta content="Aug 7, 2026 — Phase A is built (artisanlib/mcp_server.py, read-only, 25 tests). Phase B needs THE FIRST WRITE EVER SENT TO THIS ROASTER, which kaleido-machine-adaptations gates behind a fan or drum command on a cold empty drum with the owner watching. Phase C (packaging) needs a PyInstaller build. Nothing here waits on an answer; it waits on standing at the machine." name="spec-blocker"/>
-<meta content="src/artisanlib/mcp_server.py src/artisanlib/main.py src/requirements.txt src/artisan-mac.spec" name="spec-touches"/>
-<meta content="control-handover-and-ui" name="spec-needs"/>
-<meta content="Which Artisan runs the roasts? Every roast to date, including all of August, was recorded by the release app: profiles carry recording_version 4.2.0, revision 9334ed75f, which is upstream's v4.2.0 tag. The fork is 4.2.1 and has never recorded a roast, so none of its 20 in-app commits has run during one. That includes the nudge recording, the Kaleido diagnostics and this spec's Phase A. Recommended: one supervised roast on the fork run from source (quit the release app, then .venv313/bin/python src/artisan.py -- it starts as the main app on the same settings domain, so device, alarms and autosave carry over), and build the Phase C package only if that roast behaves. Hardware pass row 10. Blocks background-nudge-as-data steps 3-4 and every in-app feature reaching a roast; blocks nothing that runs outside Artisan." name="spec-decision"/>
+<meta name="spec-status" content="open" />
+<meta name="spec-blocker" content="Nov 28, 2026 -- the owner roasts on the official release (now 5.0.0), so the in-app server can only reach a roast if upstream ships it. Phase A stays built; Phases B and C wait on the retirement decision. The route that works with the app she actually roasts on is the external bridge, which needs no fork." />
+<meta name="spec-decision" content="Retire in-app Phases B and C and make the external bridge (~/Documents/artisan-mcp) the route for Claude to read and drive a roast? Recommended yes: the owner roasts on the official release by choice, the bridge already works with any Artisan over Kaleido-over-network, and asking upstream to ship an MCP server inside Artisan is a much larger request than the small fixes worth sending them. Phase A is kept, not deleted. Does not block anything else." />
+<meta name="spec-touches" content="src/artisanlib/mcp_server.py src/artisanlib/main.py src/requirements.txt src/artisan-mac.spec" />
+<meta name="spec-needs" content="control-handover-and-ui" />
 <style>
 :root{
   --fg:#1a1a1a;--muted:#666;--line:#e2e2e2;--accent:#2b6cb0;--bg:#fff;--sum:#f5f6f8;
@@ -140,6 +140,13 @@ details>summary:hover{background:#eceef2}
 </div></details>
 <details id="decided-by-the-owner-aug-6-2026" open><summary>Decided by the owner, Aug 6, 2026</summary>
 <div class="secbody">
+<div class="callout">
+<h4>Decided Nov 28, 2026 — roasts run on the official release</h4>
+<p>The owner: <em>"I'd rather roast on their software, right? That's most up to date."</em></p>
+<p><strong>The facts agree.</strong> The installed app is now Artisan 5.0.0 — upstream's newest release, tagged Nov 3, 2026, signed by the Artisan developers (team <code>6M3Z6W45L4</code>). This fork is built on code from before 5.0.0 and is 86 upstream commits behind it. Running the fork for roasts would trade a newer, release-tested app for an older one carrying features that have never been tried on a roast.</p>
+<p><del><strong>Superseded:</strong> the Oct 26 recommendation — one supervised roast on the fork run from source, then package it — and hardware pass row 10 with it.</del> That reasoning was sound when the release was 4.2.0 and the fork was ahead of it; both premises have since reversed.</p>
+<p><strong>What follows from it:</strong> nothing the fork changes <em>inside</em> Artisan reaches a roast unless upstream ships it. Work that runs <em>outside</em> Artisan is unaffected — the external bridge, <code>tools/make_roast_curve.py</code>, the pop listener, and the Designer (which launches from the fork on its own). The decisions left open by this are in the meta tags above and in <a href="background-nudge-as-data.html">background-nudge-as-data</a> and <a href="kaleido-machine-adaptations.html">kaleido-machine-adaptations</a>.</p>
+</div>
 <div class="callout">
 <h4>Yes — the MCP may mark CHARGE/DROP and press START/OFF</h4>
 <p>Both as recommended. This is the capability that justifies the fork, and the plumbing it needs <strong>already exists and is already thread-safe</strong> — verified in <code>canvas.py</code>:</p>

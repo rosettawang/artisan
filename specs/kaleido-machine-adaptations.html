@@ -1,10 +1,10 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>What this Kaleido actually reports, and where the fork drifted from it</title>
-<meta content="open" name="spec-status"/>
-<meta content="src/artisanlib/kaleido.py src/artisanlib/devices.py src/artisanlib/comm.py src/artisanlib/pid_dialogs.py src/artisanlib/designer.py" name="spec-touches"/>
-<meta content="Send the CP210x EINVAL message upstream as a PR? Recommended yes — it is a generic macOS serial fault with no Artisan-specific content, and every Kaleido/Hottop/TC4 user on a Silicon Labs adapter hits it. Does not block; the local fix lands either way." name="spec-decision"/>
-<meta content="Oct 26, 2026 -- all seven findings are shipped or answered. Open only for the upstream-PR decision. Note the shipped diagnostics live in the fork's kaleido.py, which has never run during a roast (every roast is recorded by release 4.2.0) -- see mcp-server's decision." name="spec-blocker"/>
+<meta name="spec-status" content="open" />
+<meta name="spec-touches" content="src/artisanlib/kaleido.py src/artisanlib/devices.py src/artisanlib/comm.py src/artisanlib/pid_dialogs.py src/artisanlib/designer.py" />
+<meta name="spec-decision" content="Send the CP210x EINVAL message upstream as a PR? Recommended yes — it is a generic macOS serial fault with no Artisan-specific content, and every Kaleido/Hottop/TC4 user on a Silicon Labs adapter hits it. Does not block. Nov 28, 2026: since the owner roasts on the official release, an upstream PR is now the only way this fix reaches the app she actually uses -- the local fix lives in the fork and never runs on a roast." />
+<meta name="spec-blocker" content="Oct 26, 2026 -- all seven findings are shipped or answered. Open only for the upstream-PR decision. Note the shipped diagnostics live in the fork's kaleido.py, which has never run during a roast (every roast is recorded by release 4.2.0) -- see mcp-server's decision." />
 <style>
 :root{
   --fg:#1a1a1a;--muted:#666;--line:#e2e2e2;--accent:#2b6cb0;--bg:#fff;--sum:#f5f6f8;
