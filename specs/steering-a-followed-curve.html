@@ -1,0 +1,291 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Steering a roast that is following a curve</title>
+<meta name="spec-status" content="open" />
+<meta name="spec-touches" content="src/artisanlib/steering.py src/artisanlib/mcp_server.py" />
+<meta name="spec-blocker" content="Nov 28, 2026 — nothing has been built. The first exercise of any steer needs the owner at the roaster with an empty drum (hardware pass row 11); the levers themselves already exist in Artisan and need no code to try by hand." />
+<meta name="spec-decision" content="Should the pop listener steer by itself, or propose a steer the owner accepts with one press? Recommended: build it able to steer, default it to one-press accept, and let the owner flip it to automatic once crack-listener Phase C shows pops actually predict what we think they predict. Does not block the steering layer." />
+<meta name="spec-decision" content="Lower the background move step from 60? The one spin box drives all four directions, so on this install one press of Up raises the whole plan by 60 °F and the PID chases it. Recommended: set it to 10 now (a setting, instantly reversible), and split it into separate time and temperature steps in code later. Does not block." />
+<style>
+:root{
+  --fg:#1a1a1a;--muted:#666;--line:#e2e2e2;--accent:#2b6cb0;--bg:#fff;--sum:#f5f6f8;
+  --warn:#b45309;--warnbg:#fffbeb;--ok:#15803d;--okbg:#f0fdf4;--stop:#b91c1c;--stopbg:#fef2f2;
+  --hdr:96px;
+}
+*{box-sizing:border-box}
+body{font:16px/1.55 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);margin:0}
+.wrap{max-width:940px;margin:0 auto;padding:0 22px 90px}
+header.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:14px 22px 0}
+header.top .hrow{max-width:896px;margin:0 auto;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1.doctitle{font-size:22px;margin:0;line-height:1.25}
+.stamp{font-size:12px;color:var(--muted);white-space:nowrap}
+.tools{margin-left:auto;display:flex;gap:6px;align-items:baseline}
+.tools button,.tools a.back{font:inherit;font-size:12px;border:1px solid var(--line);background:#fafafa;border-radius:6px;padding:4px 9px;cursor:pointer;color:var(--fg);text-decoration:none}
+.tools button:hover,.tools a.back:hover{background:#eef2f9;border-color:var(--accent)}
+nav.rail{max-width:896px;margin:0 auto;display:flex;gap:2px 14px;flex-wrap:wrap;padding:10px 0 9px;font-size:13px;overflow-x:auto}
+nav.rail a{color:var(--muted);text-decoration:none;white-space:nowrap;padding:2px 0;border-bottom:2px solid transparent}
+nav.rail a:hover{color:var(--accent)}
+nav.rail a.active{color:var(--accent);font-weight:600;border-bottom-color:var(--accent)}
+header.top.scrolled h1.doctitle{font-size:16px}
+header.top.scrolled{padding-top:9px}
+[id]{scroll-margin-top:calc(var(--hdr) + 10px)}
+.intro{color:var(--muted);font-size:14.5px;margin:20px 0 4px}
+.intro p{margin:0}
+.internal{font-size:12px;color:var(--muted);margin-top:12px}
+.rec{border:1px solid var(--line);border-left:4px solid var(--accent);background:var(--sum);border-radius:0 8px 8px 0;padding:14px 16px;margin:18px 0 6px}
+.rec .verdict{font-weight:700;font-size:17px;margin:0 0 4px}
+.rec.go{border-left-color:var(--ok);background:var(--okbg)}
+.rec p{margin:4px 0 0}
+h2.part{font-size:19px;border-top:2px solid var(--line);padding-top:16px;margin:34px 0 10px}
+details{border:1px solid var(--line);border-radius:8px;margin:8px 0;overflow:hidden}
+summary{cursor:pointer;padding:11px 14px;background:var(--sum);font-weight:600;list-style:none;font-size:15px}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"\25B8";display:inline-block;width:1em;color:var(--accent);transition:transform .15s}
+details[open]>summary::before{transform:rotate(90deg)}
+details[open]>summary{border-bottom:1px solid var(--line)}
+.secbody{padding:2px 16px 10px}
+.flag{background:var(--warnbg);border-left:3px solid var(--warn);padding:9px 13px;margin:10px 0;font-size:14.5px;border-radius:0 6px 6px 0}
+.stopflag{background:var(--stopbg);border-left:3px solid var(--stop);padding:9px 13px;margin:10px 0;font-size:14.5px;border-radius:0 6px 6px 0}
+.verified{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 6px;white-space:nowrap}
+.unverified{font-size:12px;color:var(--warn);border:1px solid var(--warn);border-radius:4px;padding:1px 6px;white-space:nowrap}
+.tablewrap{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:var(--sum)}
+code{background:#f0f1f3;padding:1px 5px;border-radius:4px;font-size:13px}
+pre{background:#f0f1f3;padding:10px 12px;border-radius:6px;overflow-x:auto;font-size:13px}
+pre code{background:none;padding:0}
+a{color:var(--accent)}
+.action{border:2px solid var(--accent);border-radius:8px;padding:13px 16px;margin:14px 0}
+.action .lbl{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);display:block;margin-bottom:3px}
+@media print{header.top{position:static;border-bottom:none}nav.rail,.tools{display:none}details{break-inside:avoid}details>summary{background:#fff}}
+</style></head><body>
+
+<header class="top" id="pagetop">
+  <div class="hrow">
+    <h1 class="doctitle">Steering a roast that is following a curve</h1>
+    <span class="stamp">Prepared 28 Nov 2026 · fork-only, never part of an upstream PR</span>
+    <span class="tools">
+      <a class="back" href="index.html">← Specs index</a>
+      <button type="button" data-all="open">Expand all</button>
+      <button type="button" data-all="close">Collapse all</button>
+    </span>
+  </div>
+  <nav class="rail" aria-label="Sections">
+    <a href="#rec">Recommendation</a>
+    <a href="#follow">How following works</a>
+    <a href="#levers">The levers</a>
+    <a href="#pause">Pause, done properly</a>
+    <a href="#hazards">Hazards</a>
+    <a href="#pops">What pops can steer</a>
+    <a href="#who">Who presses it</a>
+    <a href="#rails">Rails</a>
+    <a href="#verified">Verified / not</a>
+    <a href="#next">Next action</a>
+  </nav>
+</header>
+
+<div class="wrap">
+
+<div class="intro">
+<p class="lede">How the roast's trajectory can be changed while Artisan's PID follows a loaded curve — sliding the plan in time, pausing it, offsetting it — and how a person, Claude, or the pop listener should do it. Every lever already exists in Artisan; what is missing is a correct pause, and rails.</p>
+</div>
+<div class="internal">Asked for Nov 28, 2026: <em>"It needs to actually be able to modify the trajectory of artisan… You can either slide it back in time so it doesn't heat. Or you can pause it from following the curve."</em> Checked against the source at <code>968801f6c</code> and this install's settings plist on the same day.</div>
+
+<section class="rec go" id="rec">
+  <p class="verdict">Steer the setpoint, never the burner — and build pause as "stop the plan's clock".</p>
+  <p>Artisan already ships the levers as Artisan Commands: <code>moveBackground(dir, n)</code> slides the plan, <code>pidmode(0|2)</code> switches between holding and following, <code>pidSV(n)</code> sets a held target. All of them act on the <em>setpoint</em>, which the same PID that drives every roast today then chases — so steering adds <strong>no new path to the burner</strong>, and the PID's own clamps and the machine's own cutoff stay in force.</p>
+  <p>The one thing missing is a pause that resumes cleanly. Holding is one command; resuming naively makes the target jump, because the plan's clock never stopped. The fix is two existing commands in the right order. Build that first, try every lever by hand on an empty drum, then give the same levers to Claude and the pop listener with rails.</p>
+</section>
+
+<h2 class="part">How it works</h2>
+
+<details id="follow" open><summary>How "follow the curve" actually works on this install</summary>
+<div class="secbody">
+  <p>This install runs Artisan's software PID in Follow mode. Every sample, the setpoint (SV) is read off the loaded background curve — not from a table, from the curve itself:</p>
+<pre><code>res = self.aw.qmc.backgroundSmoothedBTat(tx + self.svLookahead)   # pid_control.py, svMode == 2</code></pre>
+  <p>In words: <strong>the target is "what the plan says BT should be, a few seconds from now"</strong>, and the PID moves the burner to get there.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Setting</th><th>This install</th><th>What it means for steering</th></tr>
+    <tr><td><code>svMode</code></td><td>2 — Follow background</td><td>The curve <em>is</em> the target. Move the curve and you move the target.</td></tr>
+    <tr><td><code>svLookahead</code></td><td>8 s</td><td>The PID aims at the plan 8 seconds ahead of now.</td></tr>
+    <tr><td><code>pidSource</code></td><td>unset → BT</td><td>It follows the BT curve, not ET.</td></tr>
+    <tr><td><code>dutyMin</code></td><td><strong>10</strong></td><td>While the PID is on, the burner never goes below 10%. "Doesn't heat" means 10%, not 0.</td></tr>
+    <tr><td><code>dutyMax</code></td><td>unset → 100</td><td>A big upward jump in target can drive the burner to 100%.</td></tr>
+    <tr><td><code>pidOnCHARGE</code> / <code>pidOffDROP</code></td><td>True / True</td><td>Following starts at CHARGE and the PID switches off at DROP.</td></tr>
+    <tr><td><code>background.movespeed</code></td><td><strong>60</strong></td><td>The step the Background dialog's arrow buttons use — for <em>all four</em> directions. See hazards.</td></tr>
+  </table></div>
+  <p>Three edges of the plan matter:</p>
+  <ul>
+    <li><strong>Before CHARGE</strong> the target is the plan's CHARGE temperature.</li>
+    <li><strong>After DROP</strong> the target falls back to the stored manual SV (<code>svValue</code> = 86.0 here) — but <code>pidOffDROP</code> turns the PID off anyway.</li>
+    <li><strong>Past the end of the curve</strong> — when "now + 8 s" runs beyond the last point, or beyond the plan's own DROP — the code returns no target and <em>"deactivates background follow mode"</em>. The <code>/roast-design</code> notes record what that looks like in practice: SV stops climbing and the PID coasts, which stalled an earlier roast. Any lever that moves the plan earlier brings this edge closer.</li>
+  </ul>
+</div></details>
+
+<details id="levers" open><summary>The levers — what each one does to the roast</summary>
+<div class="secbody">
+  <p>Four ways to change the trajectory. The first three exist today and can be put on an event button with no code.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Lever</th><th>Artisan Command</th><th>What happens now</th><th>What happens to the rest of the roast</th><th>Use it when</th></tr>
+    <tr>
+      <td><strong>Slide later</strong></td>
+      <td><code>moveBackground(right, 30)</code></td>
+      <td>Target drops to what the plan wanted 30 s ago. PID backs off, toward the 10% floor. Beans keep rising on stored heat, but slower.</td>
+      <td>Every later milestone — dry end, pops, DROP — moves 30 s later. The curve's end moves away too, which is good.</td>
+      <td>The roast is running hot or ahead. "Buy time."</td>
+    </tr>
+    <tr>
+      <td><strong>Slide earlier</strong></td>
+      <td><code>moveBackground(left, 30)</code></td>
+      <td>Target jumps to what the plan wants 30 s from now. PID pushes heat, possibly to 100%.</td>
+      <td>Every later milestone comes 30 s sooner. The end of the curve comes closer — runoff risk.</td>
+      <td>The roast is lagging. Use small steps.</td>
+    </tr>
+    <tr>
+      <td><strong>Offset temperature</strong></td>
+      <td><code>moveBackground(down, 5)</code></td>
+      <td>Target drops 5 °F immediately.</td>
+      <td>The whole plan, including the DROP temperature, is 5 °F cooler from here on.</td>
+      <td>Rarely. It changes the destination, not the pace. Prefer the time levers.</td>
+    </tr>
+    <tr>
+      <td><strong>Hold</strong></td>
+      <td><code>pidmode(0)</code></td>
+      <td>Follow stops; the PID keeps the last target and holds BT there — a soak.</td>
+      <td>The plan keeps running underneath. Resuming naively makes the target jump. See next section.</td>
+      <td>"Stay here for a bit."</td>
+    </tr>
+  </table></div>
+  <p>How big a slide is, in degrees: the target moves by roughly <em>the plan's rate of rise × the slide</em>. At a planned 8 °F/min, sliding 30 s later lowers the target about 4 °F; 60 s, about 8 °F.</p>
+  <p>A fifth lever is <strong>not</strong> available and should not be improvised: reshaping just one part of the future curve (stretching only the drying segment, say). That means generating a new curve and loading it mid-roast — and loading a background mid-roast resets the accumulated slide to zero (<code>main.py:14301</code>) and, with <code>loadpidfrombackground = True</code>, rewrites the PID tuning in the middle of a roast. It belongs to <a href="designer-for-agents.html">designer-for-agents</a>, between roasts.</p>
+</div></details>
+
+<details id="pause" open><summary>Pause, done properly — "stop the plan's clock"</summary>
+<div class="secbody">
+  <p>The natural meaning of "pause the curve" is: <em>hold where we are, and when I resume, carry on from the same point of the plan.</em> Artisan has the first half and not the second.</p>
+  <div class="flag"><strong>The trap:</strong> <code>pidmode(0)</code> holds the target, but the plan's clock keeps running. Pause for 90 s, switch back with <code>pidmode(2)</code>, and the target jumps straight to where the plan is <em>now</em> — 90 seconds further on and several degrees higher. The PID sees a step change and opens the burner.</div>
+  <p>The fix uses only existing commands, in this order:</p>
+  <ol>
+    <li><strong>Pause:</strong> <code>pidmode(0)</code>. Note the time. The PID holds BT at the current target.</li>
+    <li><strong>Resume:</strong> first <code>moveBackground(right, <em>seconds paused</em>)</code>, <em>then</em> <code>pidmode(2)</code>.</li>
+  </ol>
+  <p>Sliding the plan later by exactly the pause length puts the plan's "now" back where it was when you paused, so following resumes with no jump. <strong>The order matters</strong>: switch to follow first and there is at least one sample where the target is the un-slid, higher value.</p>
+  <p>This is also what "extend the drying" means mechanically: a pause during drying holds the drying temperature, and every later milestone keeps its shape, just later.</p>
+  <p><strong>Why this needs a little code:</strong> a button can send <code>pidmode(0)</code>, but Artisan's command language cannot work out "seconds since pause" for the resume. That is the one piece to build — about thirty lines in a new <code>steering.py</code> that records the pause time and sends the two resume commands. Until then, pause by hand: press a Hold button, and on resume slide right by roughly the pause length before pressing Follow.</p>
+  <p><em>Optional variant:</em> instead of holding, slide the plan right by the sample interval on every tick while paused. The on-screen curve then stays lined up with the beans during the pause, which is easier to read, at the cost of a redraw every sample. Not recommended for the first version.</p>
+</div></details>
+
+<h2 class="part">What could go wrong</h2>
+
+<details id="hazards" open><summary>Hazards found while checking this</summary>
+<div class="secbody">
+  <div class="stopflag"><strong>One press of Up raises the whole plan by 60 °F.</strong> The Background dialog uses a single "step" spin box for all four arrow buttons (<code>background.py:845</code>: <code>step = self.speedSpinBox.value()</code>, passed straight to <code>movebackground</code>). On this install that step is 60. Left/right means 60 seconds — sensible for nudging time. Up/down means 60 °F. With the PID following, an accidental Up is a 60 °F jump in the target and the burner to 100%. See the decision on lowering it.</div>
+  <ul>
+    <li><strong>"So it doesn't heat" is not zero heat.</strong> Sliding later only lowers the target. With <code>dutyMin = 10</code> the PID will not go below 10% burner. To actually stop heat you have to turn the PID off — which hands the burner back to the manual slider, a different action with different consequences.</li>
+    <li><strong>Running off the end of the plan.</strong> Every slide earlier moves the curve's end closer. When "now + 8 s" passes the end or the plan's DROP, follow mode deactivates and the PID coasts. Any automatic steering must refuse a slide that would put the end within reach.</li>
+    <li><strong>The machine has its own ceiling.</strong> Per the <code>/roast-design</code> notes, observed Aug 6, 2026: the machine cuts its own auto-heat near BT 331 °F even while Artisan commands 85%. Steering cannot push past it, and shouldn't try.</li>
+    <li><strong>Reloading a background mid-roast</strong> silently undoes every slide and replaces the PID tuning. Never steer by reloading.</li>
+    <li><strong>A slide is a recorded event only if we make it one.</strong> Today the cumulative slide is reset in five places and never saved — see <a href="background-nudge-as-data.html">background-nudge-as-data</a>. Every steer should be written down, or the next roast learns nothing from it.</li>
+  </ul>
+</div></details>
+
+<details id="pops" open><summary>What pops can — and can't — steer</summary>
+<div class="secbody">
+  <p>The motivating case: lots of popping means too much moisture, so extend the drying. Worth being precise about <em>when</em> that signal arrives.</p>
+  <p>From the median landmarks of this roastery's 46 recorded roasts (in <code>designer.py</code>): dry end around <strong>200 °F at 5:04</strong>; the owner's notes put pops at <strong>216 °F</strong> and cracks at <strong>217–218</strong> and <strong>228–231 °F</strong>. So in a typical roast, <strong>the pops arrive after drying has already ended.</strong> A pop heard at 216 °F cannot extend a drying phase that finished at 200 °F.</p>
+  <p>That splits the job in two:</p>
+  <ul>
+    <li><strong>Within this roast</strong>, a burst of pops can only change what comes after it: hold, or slide later, to slow the development and give moisture time to leave before DROP.</li>
+    <li><strong>For the next roast</strong>, the same burst is evidence that drying should be longer — which is a change to the plan, made between roasts through the designer.</li>
+  </ul>
+  <p>Unless the listener can hear something earlier — a hiss, or small pops <em>during</em> drying — the "extend drying" correction is a next-roast correction. Phase 0 of <a href="crack-listener.html">crack-listener</a> is what tells us whether anything is audible that early.</p>
+</div></details>
+
+<h2 class="part">Who does it</h2>
+
+<details id="who" open><summary>Who presses it — owner, Claude, pop listener</summary>
+<div class="secbody">
+  <div class="tablewrap"><table>
+    <tr><th>Who</th><th>How</th><th>Code needed</th></tr>
+    <tr><td><strong>The owner</strong></td><td>Event buttons carrying the commands: <em>Hold</em> <code>pidmode(0)</code>, <em>Follow</em> <code>pidmode(2)</code>, <em>−30 s</em> <code>moveBackground(right,30)</code>, <em>+30 s</em> <code>moveBackground(left,30)</code>. Artisan already prints each one on the message line (<code>Artisan Command: …</code>), which satisfies "never quietly".</td><td><strong>None</strong> for the four buttons. A correct one-press Resume needs <code>steering.py</code>.</td></tr>
+    <tr><td><strong>Claude</strong></td><td>Tools on the in-app MCP server: <code>steer_slide(seconds)</code>, <code>steer_hold()</code>, <code>steer_resume()</code>. They emit the same signals the commands do — <code>moveBackgroundSignal</code> is already a Qt signal (<code>canvas.py:239</code>), so it is safe from the server thread.</td><td>Three tools, plus <code>steering.py</code>.</td></tr>
+    <tr><td><strong>The pop listener</strong></td><td>Detects pops, then asks the steering layer for a hold or a slide. It never touches the PID or the burner itself.</td><td>The listener's Phase C, plus a call into <code>steering.py</code>.</td></tr>
+  </table></div>
+  <p>All three go through one <code>steering.py</code>, so the rails below are written once and protect everyone.</p>
+  <div class="flag"><strong>Only the four buttons work today.</strong> Every roast so far has been recorded by the release app (Artisan 4.2.0), not this fork — found in the Oct 26 pass and recorded in <a href="background-nudge-as-data.html">background-nudge-as-data</a>. The buttons use upstream commands, so they work in either. Everything else here — the correct resume, the rails, the steering record, Claude's tools, the listener's requests — lives in the fork and does nothing until roasts run on it. That is hardware pass row 10 and the open decision in <a href="mcp-server.html">mcp-server</a>.</div>
+</div></details>
+
+<details id="rails" open><summary>Rails — what the steering layer refuses</summary>
+<div class="secbody">
+  <p>Steering does not write to the roaster, so the existing <code>safety.py</code> guard (which gates direct heater, fan and drum writes) never sees it. It needs its own limits, enforced in <code>steering.py</code> so no caller can talk past them:</p>
+  <ul>
+    <li><strong>Only while following.</strong> Refuse unless <code>svMode = 2</code>, the PID is on, CHARGE is marked and DROP is not.</li>
+    <li><strong>Bounded steps.</strong> At most 60 s per slide, at most 3 minutes of accumulated slide earlier, and at most 10 °F of temperature offset per roast. Numbers to be confirmed on the empty-drum test.</li>
+    <li><strong>No runoff.</strong> Refuse any slide earlier that would bring "now + lookahead" within two minutes of the curve's end or its DROP.</li>
+    <li><strong>No upward temperature offset from software.</strong> Raising the destination is the owner's call, made by hand.</li>
+    <li><strong>Arm before the listener or Claude may steer.</strong> Same model as the MCP's existing arm window. The owner's own buttons are not gated.</li>
+    <li><strong>Announce every steer</strong> on the message line, after the fact — the owner's rule from <a href="control-handover-and-ui.html">control-handover-and-ui</a>: applying is fine, applying silently is not.</li>
+    <li><strong>Record every steer</strong> with its roast time, kind, amount and BT, into the saved profile.</li>
+  </ul>
+</div></details>
+
+<details id="verified"><summary>What was verified, and what was not</summary>
+<div class="secbody">
+  <ul>
+    <li><strong>Verified 28 Nov 2026 in source:</strong> the Follow-mode target formula and its three edges (<code>pid_control.py</code>); the <code>moveBackground(</code>, <code>pidmode(</code> and <code>pidSV(</code> Artisan Commands (<code>main.py:10576</code>, <code>:9968</code>, <code>:10474</code>), and that <code>pidmode</code> sets <code>svMode</code> for the software PID; that <code>moveBackground</code> goes through <code>moveBackgroundSignal</code> and announces itself; that the Background dialog uses one step for all four directions; the mid-roast reset at <code>main.py:14301</code>; <code>dutyMin</code>/<code>dutyMax</code> defaults of −100/100.</li>
+    <li><strong>Verified 28 Nov 2026 in this install's settings:</strong> <code>svMode 2</code>, <code>svLookahead 8</code>, <code>dutyMin 10</code>, <code>pidOnCHARGE</code> and <code>pidOffDROP</code> True, <code>loadpidfrombackground</code> True, <code>svValue 86.0</code>, <code>background.movespeed 60</code>.</li>
+    <li><strong>Read from source, not observed:</strong> that <code>pidmode(0)</code> leaves the current target in place (manual mode returns no new target, so the last one stands). <span class="unverified">UNVERIFIED</span> on the machine.</li>
+    <li><strong>Not observed:</strong> any of this moving a real burner. The PID→burner path is exercised by every ordinary roast, but no steer has ever been tried. <em>The empty-drum test is the proof, not this page.</em></li>
+    <li><strong>From the <code>/roast-design</code> notes, observed Aug 6, 2026, not re-checked:</strong> the curve-runoff stall and the machine's own cutoff near 331 °F.</li>
+    <li><strong>Assumed:</strong> the slide-size rule of thumb (plan RoR × slide). Fine for a straight segment; wrong near a bend in the plan.</li>
+  </ul>
+</div></details>
+
+<h2 class="part">Next</h2>
+
+<div class="action" id="next">
+  <span class="lbl">The next action — one thing</span>
+  <strong>Owner, at the roaster, empty drum, before the next roast: make four event buttons — Hold <code>pidmode(0)</code>, Follow <code>pidmode(2)</code>, −30 s <code>moveBackground(right,30)</code>, +30 s <code>moveBackground(left,30)</code> — load a background, mark CHARGE, and press each once while watching SV and the burner.</strong> That tells us whether the levers behave as read, with no code written. <strong>It can be done in the release app</strong> — <code>moveBackground</code> and <code>pidmode</code> are upstream Artisan Commands, so this does not wait on the fork ever roasting (it has not: every roast to date was recorded by the release app). Hardware pass row 11.
+</div>
+
+</div>
+
+<script>
+(function(){
+  var header = document.getElementById('pagetop');
+  var rail   = header.querySelector('nav.rail');
+  var links  = Array.prototype.slice.call(rail.querySelectorAll('a'));
+  function measure(){ document.documentElement.style.setProperty('--hdr', header.offsetHeight + 'px'); }
+  measure();
+  if (window.ResizeObserver) new ResizeObserver(measure).observe(header); else window.addEventListener('resize', measure);
+  function reveal(el){ var d = el; while (d) { if (d.tagName === 'DETAILS') d.open = true; d = d.parentElement; } if (el.tagName === 'DETAILS') el.open = true; }
+  function goTo(id, push){
+    var el = document.getElementById(id); if (!el) return;
+    reveal(el); measure(); el.scrollIntoView({behavior:'smooth', block:'start'});
+    if (push && history.replaceState) history.replaceState(null, '', '#' + id);
+    setActive(id);
+  }
+  links.forEach(function(a){ a.addEventListener('click', function(e){ e.preventDefault(); goTo(a.getAttribute('href').slice(1), true); }); });
+  function setActive(id){ links.forEach(function(a){ a.classList.toggle('active', a.getAttribute('href') === '#' + id); }); }
+  header.querySelectorAll('button[data-all]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var open = b.getAttribute('data-all') === 'open';
+      document.querySelectorAll('details').forEach(function(d){ d.open = open; });
+      measure();
+    });
+  });
+  window.addEventListener('scroll', function(){ header.classList.toggle('scrolled', window.scrollY > 40); }, {passive:true});
+  var targets = links.map(function(a){ return document.getElementById(a.getAttribute('href').slice(1)); }).filter(Boolean);
+  function onScroll(){
+    var line = header.offsetHeight + 24, best = null, bestTop = -Infinity;
+    targets.forEach(function(el){ var t = el.getBoundingClientRect().top; if (t <= line && t > bestTop) { bestTop = t; best = el; } });
+    if (!best && targets.length) best = targets[0];
+    if (best) setActive(best.id);
+  }
+  window.addEventListener('scroll', onScroll, {passive:true}); onScroll();
+  function fromHash(){ if (location.hash.length > 1) goTo(location.hash.slice(1), false); }
+  fromHash(); window.addEventListener('hashchange', fromHash);
+})();
+</script>
+</body></html>

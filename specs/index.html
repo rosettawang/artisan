@@ -50,7 +50,7 @@
   <li>
     <a href="crack-listener.html">Listening for pops, and teaching it to hear the subtle ones</a>
     <span class="tag tag-open">open</span>
-    <p>Record every roast, find the pops — including the quiet ones a fixed threshold misses — with a model trained on the owner's own labels, and keep them as an overlay on the saved roast curve. It measures; it never acts on the machine. Phases 0–C touch no Artisan source: the recorder, detector and overlay all live in tools/pop_listener/.</p>
+    <p>Record every roast, find the pops — including the quiet ones a fixed threshold misses — with a model trained on the owner's own labels, and keep them as an overlay on the saved roast curve. It measures, and — since Nov 28, 2026 — may ask the steering layer to hold or slide the followed curve; it never touches the burner. Phases 0–C touch no Artisan source: the recorder, detector and overlay all live in tools/pop_listener/.</p>
     <p class="blocker"><strong>Remaining:</strong> Oct 26, 2026 — Phase 0 needs the owner at the roaster for one recorded roast (hardware pass row 9). That is the only thing left between this spec and code: the retention decision is made, and Phase 0 is a gate — no code is written until a pop has been found in a recording.</p>
   </li>
   <li>
@@ -64,6 +64,12 @@
     <span class="tag tag-open">open</span>
     <p>You move the background left or right when the roast stops matching the plan. That act is the most honest measurement in the whole session — it is the roaster saying, in seconds, exactly how wrong the plan was. Artisan tracks the number in memory, resets it to zero in five different places, and never writes it to disk.</p>
     <p class="blocker"><strong>Remaining:</strong> Oct 26, 2026 -- PARKED, and the Aug reason was wrong. It said steps 3-4 only need elapsed time while roasts accumulate nudge data. 11 weeks later zero profiles carry backgroundprofile_moved_x/_y, for two reasons: (1) autosave pointed at a renamed folder, so nothing was saved Aug 8 - Oct 26 (fixed Oct 26); (2) the decisive one -- every roast is recorded by release Artisan 4.2.0, which does not contain this spec's steps 1-2 at all. Data can only start accumulating once roasts run on the fork; see the decision in mcp-server.</p>
+  </li>
+  <li>
+    <a href="steering-a-followed-curve.html">Steering a roast that is following a curve</a>
+    <span class="tag tag-open">open</span>
+    <p>How the roast's trajectory can be changed while Artisan's PID follows a loaded curve — sliding the plan in time, pausing it, offsetting it — and how a person, Claude, or the pop listener should do it. Every lever already exists in Artisan; what is missing is a correct pause, and rails.</p>
+    <p class="blocker"><strong>Remaining:</strong> Nov 28, 2026 — nothing has been built. The first exercise of any steer needs the owner at the roaster with an empty drum (hardware pass row 11); the levers themselves already exist in Artisan and need no code to try by hand.</p>
   </li>
   <li>
     <a href="designer-window.html">The Designer notes, triaged — a third of them are already built</a>
@@ -104,7 +110,8 @@
   <li><a href="designer-window.html">designer-window</a> — The Designer notes, triaged — a third of them are already built<br /><span class="meta" style="margin:0">after kaleido-machine-adaptations · shares <code>src/artisanlib/canvas.py</code>, <code>src/artisanlib/designer.py</code></span></li>
   <li><a href="designer-for-agents.html">designer-for-agents</a> — Two roast designers, and only one of them Claude can use<br /><span class="meta" style="margin:0"><strong>1 decision waiting on the owner</strong> · shares <code>src/artisanlib/designer.py</code></span></li>
   <li><a href="heat-cutoff-override.html">heat-cutoff-override</a> — Who cuts the heat at 165 °C, and can software override it<br /><span class="meta" style="margin:0"><strong>2 decisions waiting on the owner</strong> · after kaleido-machine-adaptations</span></li>
-  <li><a href="mcp-server.html">mcp-server</a> — An MCP server inside Artisan, and the four things being outside it costs<br /><span class="meta" style="margin:0"><strong>1 decision waiting on the owner</strong> · after control-handover-and-ui · shares <code>src/artisanlib/main.py</code></span></li>
+  <li><a href="mcp-server.html">mcp-server</a> — An MCP server inside Artisan, and the four things being outside it costs<br /><span class="meta" style="margin:0"><strong>1 decision waiting on the owner</strong> · after control-handover-and-ui · shares <code>src/artisanlib/main.py</code>, <code>src/artisanlib/mcp_server.py</code></span></li>
+  <li><a href="steering-a-followed-curve.html">steering-a-followed-curve</a> — Steering a roast that is following a curve<br /><span class="meta" style="margin:0"><strong>2 decisions waiting on the owner</strong> · shares <code>src/artisanlib/mcp_server.py</code></span></li>
 </ol>
 <div class="callout warn">
 <h4>Conflicts to resolve first</h4>
@@ -113,6 +120,7 @@
   <li>src/artisanlib/main.py is edited by 4 specs (background-nudge-as-data, control-handover-and-ui, mcp-server, roasting-ui). Sequence them; never work them in parallel sessions.</li>
   <li>src/artisanlib/pid_dialogs.py is edited by 2 specs (control-handover-and-ui, kaleido-machine-adaptations). Sequence them; never work them in parallel sessions.</li>
   <li>src/artisanlib/designer.py is edited by 3 specs (designer-for-agents, designer-window, kaleido-machine-adaptations). Sequence them; never work them in parallel sessions.</li>
+  <li>src/artisanlib/mcp_server.py is edited by 2 specs (mcp-server, steering-a-followed-curve). Sequence them; never work them in parallel sessions.</li>
 </ul>
 </div>
 <!-- GENERATED:EXECUTION-ORDER:END -->
@@ -120,12 +128,19 @@
 <h2 id="decisions">Decisions waiting on the owner</h2>
 <p>Choices only the owner can make — answer in any Claude session (in chat, or edit the spec's <code>spec-decision</code> meta). A session records the answer in the owning spec and the next prune drops it from here. It never silently picks a default and buries it in a commit.</p>
 <!-- GENERATED:DECISIONS:START -->
-<p class="meta">5 decisions across 4 specs, generated from each spec's <code>spec-decision</code> meta. Answer one and it disappears from here on the next prune.</p>
+<p class="meta">7 decisions across 5 specs, generated from each spec's <code>spec-decision</code> meta. Answer one and it disappears from here on the next prune.</p>
 <ul class="spec-decision-list">
   <li>
     <a href="mcp-server.html">An MCP server inside Artisan, and the four things being outside it costs</a>
     <ul>
       <li>Which Artisan runs the roasts? Every roast to date, including all of August, was recorded by the release app: profiles carry recording_version 4.2.0, revision 9334ed75f, which is upstream's v4.2.0 tag. The fork is 4.2.1 and has never recorded a roast, so none of its 20 in-app commits has run during one. That includes the nudge recording, the Kaleido diagnostics and this spec's Phase A. Recommended: one supervised roast on the fork run from source (quit the release app, then .venv313/bin/python src/artisan.py -- it starts as the main app on the same settings domain, so device, alarms and autosave carry over), and build the Phase C package only if that roast behaves. Hardware pass row 10. Blocks background-nudge-as-data steps 3-4 and every in-app feature reaching a roast; blocks nothing that runs outside Artisan.</li>
+    </ul>
+  </li>
+  <li>
+    <a href="steering-a-followed-curve.html">Steering a roast that is following a curve</a>
+    <ul>
+      <li>Should the pop listener steer by itself, or propose a steer the owner accepts with one press? Recommended: build it able to steer, default it to one-press accept, and let the owner flip it to automatic once crack-listener Phase C shows pops actually predict what we think they predict. Does not block the steering layer.</li>
+      <li>Lower the background move step from 60? The one spin box drives all four directions, so on this install one press of Up raises the whole plan by 60 °F and the PID chases it. Recommended: set it to 10 now (a setting, instantly reversible), and split it into separate time and temperature steps in code later. Does not block.</li>
     </ul>
   </li>
   <li>
@@ -214,7 +229,7 @@
   <td>9</td>
   <td>Record one roast with the MacBook's microphone</td>
   <td>crack-listener Phase 0</td>
-  <td>Renders a spectrogram of the recording, pulls candidate clicks, and plays you ten of them. Decides the gate: pops findable → Phase A; nothing there → USB mic and repeat; still nothing → close the spec.</td>
+  <td>Renders a spectrogram of the recording, pulls candidate clicks, and plays you ten of them. Decides the gate: pops findable → Phase A; nothing there → move the MacBook closer and repeat once; still nothing → back to the owner. <em>(Amended Nov 28, 2026: owner chose the Mac mic, so the USB-mic fallback is withdrawn.)</em></td>
   <td>Put the MacBook as close to the drum as is safe — not on a hot surface, not in the exhaust. At ON, run the one <code>ffmpeg</code> command in the spec (first run asks for mic permission); press <code>q</code> after DROP. Note roughly when you heard pops. No heat is commanded by any of this — it is an ordinary roast with a recorder running.</td>
 </tr>
 <tr>
@@ -223,6 +238,13 @@
   <td>mcp-server (decision)</td>
   <td>Only after the decision. Confirms the release app is quit, starts the fork from source, checks the title reads <code>[FORK]</code> and that the fork holds the serial port. After the roast, checks the saved profile records <code>recording_version 4.2.1</code> and carries the nudge keys — the first roast that ever could.</td>
   <td>One ordinary roast, watched. If anything behaves differently from the release app, stop and switch back: quit the fork, open <code>/Applications/Artisan.app</code>. Nothing here commands heat that Artisan would not command anyway.</td>
+</tr>
+<tr>
+  <td>11</td>
+  <td>Try every steering lever by hand, empty drum</td>
+  <td>steering-a-followed-curve</td>
+  <td>Nothing — this is the test that comes before any code. Afterwards, reads the saved profile and the message line to confirm each press did what the spec says.</td>
+  <td>In the <strong>release app</strong>, before a roast: make four event buttons — Hold <code>pidmode(0)</code>, Follow <code>pidmode(2)</code>, −30 s <code>moveBackground(right,30)</code>, +30 s <code>moveBackground(left,30)</code>. Load a background, mark CHARGE with the drum empty, press each once and watch SV and the burner. Expect Follow-after-Hold to <em>jump</em> — that is the bug the spec fixes. Do not press the dialog's Up arrow: on this install it raises the plan 60 °F.</td>
 </tr>
 </table>
 

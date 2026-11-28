@@ -17,7 +17,7 @@
 
 <h1>Listening for pops, and teaching it to hear the subtle ones</h1>
 
-<p class="lede">Record every roast, find the pops — including the quiet ones a fixed threshold misses — with a model trained on the owner's own labels, and keep them as an overlay on the saved roast curve. It measures; it never acts on the machine. Phases 0–C touch no Artisan source: the recorder, detector and overlay all live in <code>tools/pop_listener/</code>.</p>
+<p class="lede">Record every roast, find the pops — including the quiet ones a fixed threshold misses — with a model trained on the owner's own labels, and keep them as an overlay on the saved roast curve. It measures, and — since Nov 28, 2026 — may ask the steering layer to hold or slide the followed curve; it never touches the burner. Phases 0–C touch no Artisan source: the recorder, detector and overlay all live in <code>tools/pop_listener/</code>.</p>
 
 <div class="callout">
 <h4>Owner decisions, Oct 26, 2026 — and what each one changed</h4>
@@ -26,7 +26,7 @@
   <li><strong>Use AI, for the subtle ones.</strong> <em>"We would use AI to get better at listening for popping because even subtle cracks I want to hear."</em> Reverses this spec's "no machine learning for a first version" — see the superseded passage below for exactly how far the reversal reaches.</li>
   <li><strong>CHARGE and DROP stay manual.</strong> <em>"I have to manually drop things, and I have to manually charge the nuts too."</em> The listener never marks either event. Your presses are its timestamps — and your pour and your dump are the two loudest sounds of every roast, so both windows are masked.</li>
   <li><strong>Retention: the recommendation, as written.</strong> <em>"go with your retention recommendation."</em> Pop events stay in the saved profile forever; labelled clips stay forever as the training set; full recordings live in <code>~/Music/RoastAudio</code>, outside every synced folder, and are deleted after 60 days; no audio leaves the Mac. Phase A is no longer blocked on this.</li>
-  <li><strong>Overlay only, and kept.</strong> <em>"This is just an overlay of data that I want to keep."</em> Phase D's advisory nudge is withdrawn, and so is any question of the listener acting on the burner — it doesn't. The pops are written into the saved roast so they are there every time the profile is opened.</li>
+  <li><strong><del>Overlay only, and kept.</del> Superseded by the owner, Nov 28, 2026</strong> — <em>"It needs to actually be able to modify the trajectory of artisan."</em> The listener may now ask for a steer — a hold or a slide of the followed curve — through the steering layer in <a href="steering-a-followed-curve.html">steering-a-followed-curve</a>. <strong>Precise scope:</strong> it still never touches the burner or the PID itself, and the overlay is still kept; what is withdrawn is "it never acts". Whether it steers by itself or proposes a steer the owner accepts is an open decision on that spec. The original wording, kept:  <em>"This is just an overlay of data that I want to keep."</em> Phase D's advisory nudge is withdrawn, and so is any question of the listener acting on the burner — it doesn't. The pops are written into the saved roast so they are there every time the profile is opened.</li>
 </ul>
 </div>
 
@@ -184,7 +184,18 @@
 
 <p><em>Complication worth stating up front:</em> the owner's notes record <strong>two crack ranges — 217–218 °F and 228–231 °F</strong>, and the roast log separately records <strong>popping at 216 °F and 226 °F</strong>. Whether "popping" and "cracking" are one acoustic event or two — steam bursting a wet nut versus the nut itself fracturing — is unknown, and the owner uses the words interchangeably ("popping sounds", "even subtle cracks"). So <strong>labels keep them apart</strong>: pop, crack, or can't tell. If they turn out to sound the same, merging labels later is free; if they are different and were labelled as one, the model learns a blur and the "reduce popping" measurement counts the wrong thing.</p>
 
-<h2>Microphone: dedicated, near the drum</h2>
+<div class="callout">
+<h4>Decided by the owner, Nov 28, 2026 — <strong>the Mac's built-in microphone</strong>. This section recommended against it.</h4>
+<p>Owner: <em>"we are using mac mic"</em></p>
+<p><strong>The recommendation below is superseded, not deleted.</strong> Its reasoning still holds — distance from the drum is the first thing that buries a quiet pop, and no model recovers what never reached the microphone. What changes is the conclusion: the built-in mic is the instrument, and the way to pay down the distance problem is <em>placement</em> (the MacBook as close to the drum as is safe — never on a hot surface, never in the exhaust), not extra hardware.</p>
+<p><strong>Consequences elsewhere in this spec:</strong></p>
+<ul>
+  <li>The Phase 0 gate no longer ends in "buy the USB mic". If the first recording shows nothing, move the MacBook closer and record once more. If that also shows nothing, the question returns to the owner — buying a mic would reopen this decision, so it is not done by default.</li>
+  <li>The detector should be tuned for a distant, room-facing capsule from the start, which makes the subtle-pop model in Phase B more important, not less.</li>
+</ul>
+</div>
+
+<h2><del>Microphone: dedicated, near the drum</del> — superseded Nov 28, 2026</h2>
 <p><strong>Decided</strong>, and more firmly now that subtle pops are the point: not the Mac's built-in microphone, which sits metres from the drum aimed at the room — distance alone buries a quiet pop under fan noise, and no model can recover what never reached the mic. A cheap USB mic clamped near the drum head is the requirement. The only owner-facing part is buying one, which is a purchase rather than a design decision.</p>
 <p><strong>Corrected Oct 26, 2026:</strong> this section previously said <em>"macOS applies automatic gain control"</em> to the built-in mic, as fact. That was never verified, and plain AVFoundation capture is not obviously subject to it. The decision stands on distance; the AGC claim is downgraded to <em>unverified</em>. Verified today: the only input on this Mac is <strong>MacBook Pro Microphone</strong> (ffmpeg <code>avfoundation</code> device <code>:0</code>) — no USB mic has been connected yet.</p>
 
@@ -194,7 +205,7 @@
 <p>The test this spec has always said comes before any code, adapted to the owner's own setup: the MacBook itself, placed as close to the drum as is safe — never on a hot surface or in the exhaust — recording one ordinary roast. In Terminal, at ON (the first run asks for microphone permission):</p>
 <pre><code>mkdir -p ~/Music/RoastAudio &amp;&amp; ffmpeg -f avfoundation -i ":0" -ac 1 -ar 48000 -t 3600 ~/Music/RoastAudio/phase0-$(date +%Y%m%d-%H%M).flac</code></pre>
 <p>Press <code>q</code> after DROP. Note roughly when you heard pops. Then Claude renders a spectrogram, pulls candidate clicks, and plays you ten of them.</p>
-<p><strong>Gate.</strong> Pops visible in the spectrogram or audible in the clips → Phase A. Nothing there → buy the USB mic, clamp it at the drum head, repeat. Still nothing → close this spec rather than build it. This is hardware pass row 9.</p>
+<p><strong>Gate.</strong> Pops visible in the spectrogram or audible in the clips → Phase A. <del>Nothing there → buy the USB mic, clamp it at the drum head, repeat.</del> <em>(Superseded Nov 28, 2026 — owner chose the Mac mic.)</em> Nothing there → move the MacBook closer and record once more; still nothing → back to the owner. Still nothing → close this spec rather than build it. This is hardware pass row 9.</p>
 
 <h3>A — Record whenever it's roasting</h3>
 <p><code>record.py</code> and <code>listenctl.py</code> as described above, plus the two alarms added to the installed table. Learns the noise fingerprint from the empty preheat between ON and CHARGE, at whatever fan and drum settings are running, since those are the noise. Writes one audio file per roast, named to match the profile. Retention is decided (Oct 26, 2026, above): full recordings go to <code>~/Music/RoastAudio</code> and <code>record.py</code> deletes any older than 60 days on start; labelled clips are moved out of that folder by <code>label.py</code> so the purge never touches the training set.</p>
