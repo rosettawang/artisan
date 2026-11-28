@@ -1,24 +1,111 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Loading a plan is not consenting to be driven by it</title>
-  <meta name="spec-status" content="open" />
-  <meta name="spec-blocker" content="Aug 7, 2026 — the defect is fixed: a background load now names what it applied. What remains is gathering the four scattered checkboxes (pid_dialogs.py:793 and :930, alarms.py:138, phases.py:106) into one visible setting. PARKED deliberately: it touches four dialogs in the most merge-exposed files in the fork, and the announcement already removed the silence that made this a finding. Worth folding in when one of those dialogs is being edited anyway, not worth a pass of its own." />
-  <meta name="spec-touches" content="src/artisanlib/pid_control.py src/artisanlib/pid_dialogs.py src/artisanlib/main.py" />
-  <link rel="stylesheet" href="spec.css" />
-</head>
-<body>
-<div class="internal">Internal planning dashboard — <b>fork-only, never part of an upstream PR</b></div>
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loading a plan is not consenting to be driven by it</title>
+<meta content="open" name="spec-status"/>
+<meta content="Aug 7, 2026 — the defect is fixed: a background load now names what it applied. What remains is gathering the four scattered checkboxes (pid_dialogs.py:793 and :930, alarms.py:138, phases.py:106) into one visible setting. PARKED deliberately: it touches four dialogs in the most merge-exposed files in the fork, and the announcement already removed the silence that made this a finding. Worth folding in when one of those dialogs is being edited anyway, not worth a pass of its own." name="spec-blocker"/>
+<meta content="src/artisanlib/pid_control.py src/artisanlib/pid_dialogs.py src/artisanlib/main.py" name="spec-touches"/>
+<style>
+:root{
+  --fg:#1a1a1a;--muted:#666;--line:#e2e2e2;--accent:#2b6cb0;--bg:#fff;--sum:#f5f6f8;
+  --warn:#b45309;--warnbg:#fffbeb;--ok:#15803d;--okbg:#f0fdf4;--stop:#b91c1c;--stopbg:#fef2f2;
+  --hdr:96px;
+}
+*{box-sizing:border-box}
+body{font:16px/1.55 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);margin:0}
+.wrap{max-width:940px;margin:0 auto;padding:0 22px 90px}
+header.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:14px 22px 0}
+header.top .hrow{max-width:896px;margin:0 auto;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1.doctitle{font-size:22px;margin:0;line-height:1.25}
+.stamp{font-size:12px;color:var(--muted);white-space:nowrap}
+.tools{margin-left:auto;display:flex;gap:6px;align-items:baseline}
+.tools button,.tools a.back{font:inherit;font-size:12px;border:1px solid var(--line);background:#fafafa;border-radius:6px;padding:4px 9px;cursor:pointer;color:var(--fg);text-decoration:none}
+.tools button:hover,.tools a.back:hover{background:#eef2f9;border-color:var(--accent)}
+nav.rail{max-width:896px;margin:0 auto;display:flex;gap:2px 14px;flex-wrap:wrap;padding:10px 0 9px;font-size:13px;overflow-x:auto}
+nav.rail a{color:var(--muted);text-decoration:none;white-space:nowrap;padding:2px 0;border-bottom:2px solid transparent}
+nav.rail a:hover{color:var(--accent)}
+nav.rail a.active{color:var(--accent);font-weight:600;border-bottom-color:var(--accent)}
+header.top.scrolled h1.doctitle{font-size:16px}
+header.top.scrolled{padding-top:9px}
+[id]{scroll-margin-top:calc(var(--hdr) + 10px)}
+.intro{color:var(--muted);font-size:14.5px;margin:20px 0 4px}
+.intro p{margin:0}
+.internal{font-size:12px;color:var(--muted);margin-top:12px}
+.rec{border:1px solid var(--line);border-left:4px solid var(--accent);background:var(--sum);border-radius:0 8px 8px 0;padding:14px 16px;margin:18px 0 6px}
+.rec .verdict{font-weight:700;font-size:17px;margin:0 0 4px}
+.rec.go{border-left-color:var(--ok);background:var(--okbg)}
+.rec p{margin:4px 0 0}
+h2.part{font-size:19px;border-top:2px solid var(--line);padding-top:16px;margin:34px 0 10px}
+details{border:1px solid var(--line);border-radius:8px;margin:8px 0;overflow:hidden}
+summary{cursor:pointer;padding:11px 14px;background:var(--sum);font-weight:600;list-style:none;font-size:15px}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"\25B8";display:inline-block;width:1em;color:var(--accent);transition:transform .15s}
+details[open]>summary::before{transform:rotate(90deg)}
+details[open]>summary{border-bottom:1px solid var(--line)}
+.secbody{padding:2px 16px 10px}
+.flag{background:var(--warnbg);border-left:3px solid var(--warn);padding:9px 13px;margin:10px 0;font-size:14.5px;border-radius:0 6px 6px 0}
+.stopflag{background:var(--stopbg);border-left:3px solid var(--stop);padding:9px 13px;margin:10px 0;font-size:14.5px;border-radius:0 6px 6px 0}
+.verified{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 6px;white-space:nowrap}
+.unverified{font-size:12px;color:var(--warn);border:1px solid var(--warn);border-radius:4px;padding:1px 6px;white-space:nowrap}
+.tablewrap{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:var(--sum)}
+code{background:#f0f1f3;padding:1px 5px;border-radius:4px;font-size:13px}
+pre{background:#f0f1f3;padding:10px 12px;border-radius:6px;overflow-x:auto;font-size:13px}
+pre code{background:none;padding:0}
+a{color:var(--accent)}
+.action{border:2px solid var(--accent);border-radius:8px;padding:13px 16px;margin:14px 0}
+.action .lbl{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);display:block;margin-bottom:3px}
+@media print{header.top{position:static;border-bottom:none}nav.rail,.tools{display:none}details{break-inside:avoid}details>summary{background:#fff}}
+</style>
+<style>
+h3{font-size:16px;margin:18px 0 6px} h4{margin:0 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.callout{border:1px solid var(--line);border-left:4px solid var(--accent);background:var(--sum);border-radius:0 8px 8px 0;padding:12px 16px;margin:12px 0}
+.callout.warn{border-left-color:var(--warn);background:var(--warnbg)}
+.callout.warn h4{color:var(--warn)}
+.callout p:last-child{margin-bottom:0}
+blockquote{margin:12px 0;padding:4px 16px;border-left:3px solid var(--line);color:var(--muted)}
+del{color:#8a8a8e}
+.meta{font-size:12.5px;color:var(--muted)}
+.overview{margin-top:6px}
+</style>
+<style>
+/* section titles stick under the header while you are inside the section,
+   so the collapse arrow is always one click away (owner, 28 Nov 2026) */
+details{overflow:visible}
+details>summary{position:sticky;top:var(--hdr);z-index:10;border-radius:7px}
+details[open]>summary{border-radius:7px 7px 0 0;box-shadow:0 1px 0 var(--line)}
+details>summary:hover{background:#eceef2}
+</style>
+
+</head><body>
+
+<header class="top" id="pagetop">
+  <div class="hrow">
+    <h1 class="doctitle">Loading a plan is not consenting to be driven by it</h1>
+    <span class="stamp">Opened 06 Aug 2026 · fork-only, never part of an upstream PR</span>
+    <span class="tools">
+      <a class="back" href="index.html">← Specs index</a>
+      <button type="button" data-all="open">Expand all</button>
+      <button type="button" data-all="close">Collapse all</button>
+    </span>
+  </div>
+  <nav class="rail" aria-label="Sections">
+    <a href="#overview">Overview</a>
+    <a href="#what-actually-happens-in-order">What actually happens</a>
+    <a href="#the-principle">The principle</a>
+    <a href="#the-elegant-fix-is-one-flag-superseded-a">The elegant fix is one… (superseded)</a>
+    <a href="#then-four-hidden-flags-become-one-visibl">Then: four hidden flags…</a>
+    <a href="#simplifying-the-ui-artisan-already-did-i">Simplifying the UI…</a>
+    <a href="#if-more-is-wanted-after-those-three-chan">If more is wanted after…</a>
+    <a href="#what-was-verified-and-what-was-not">What was verified</a>
+  </nav>
+</header>
+
 <div class="wrap">
 
-<p><a href="index.html">← Specs index</a></p>
-
-<h1>Loading a plan is not consenting to be driven by it</h1>
-
+<section class="overview" id="overview">
 <p class="lede">The burner handover is not a bug — it is three separately reasonable settings composing into an automatic one. Each was designed on its own; nothing in the UI shows they add up. This is the design principle that fixes it, the one-flag version of the fix, and the built-in answer to simplifying the UI.</p>
-
 <div class="callout">
 <h4>Decided by the owner, Aug 6, 2026 — <strong>APPLIED</strong> by default. This spec recommended the opposite.</h4>
 <p>Owner: <em>"I say On background load should be APPLIED by default. I am not usually running unguided roasts."</em></p>
@@ -26,13 +113,12 @@
 <p><strong>Precise scope of the reversal.</strong> What is withdrawn is "replace the four always-on flags with an explicit action". What survives — and what the finding was really about — is that the applying is <em>invisible</em>: <code>loadpidfrombackground</code>, <code>loadRampSoakFromBackground</code>, <code>loadalarmsfrombackground</code> and <code>phasesfromBackgroundflag</code> are on, hidden, and rewrite the controller with no statement that they did. Applying is correct here. <strong>Applying in silence is not.</strong></p>
 <p>So the code work becomes:</p>
 <ul>
-  <li><strong>Keep applying on load, by default.</strong> No change to what happens for a normal roast.</li>
-  <li><strong>Say what was applied.</strong> When a background load changes PID tuning, ramp/soak, alarms or phases, name it on the message line. One line, after the fact, not a prompt.</li>
-  <li><strong>Make it a visible setting that defaults to on</strong>, rather than four hidden flags — "by default" implies something that can be turned off, and the four flags already exist to be surfaced.</li>
+<li><strong>Keep applying on load, by default.</strong> No change to what happens for a normal roast.</li>
+<li><strong>Say what was applied.</strong> When a background load changes PID tuning, ramp/soak, alarms or phases, name it on the message line. One line, after the fact, not a prompt.</li>
+<li><strong>Make it a visible setting that defaults to on</strong>, rather than four hidden flags — "by default" implies something that can be turned off, and the four flags already exist to be surfaced.</li>
 </ul>
 <p>This does <em>not</em> reopen the CHARGE-handover decision. That one is about the burner starting to drive itself when a roast begins; this one is about a file configuring the controller. Both are instances of the same principle — a reference action must not quietly become a control action — but the owner's answer here narrows that principle rather than abandoning it: <strong>quietly is the problem, not applying.</strong></p>
 </div>
-
 <div class="callout">
 <h4>Built Aug 6, 2026 — a background load now says what it applied</h4>
 <p>The half of the decision that survives. <code>loadbackground()</code> collects which of the four flags fired and reports them in the <code>{1}</code> slot the success message already reserved and always filled with an empty string:</p>
@@ -46,9 +132,6 @@ all off      Background …/nut-dry-and-roast-335F.alog loaded successfully
 <p><strong>Correction to this spec's own wording.</strong> It called these "four hidden always-on flags". They are not hidden — each has a checkbox: <code>Load p-i-d from background</code> (<code>pid_dialogs.py:793</code>), <code>Load from background</code> for ramp/soak (<code>:930</code>), the same label for alarms (<code>alarms.py:138</code>), and <code>From Background</code> for phases (<code>phases.py:106</code>). <strong>They are scattered across four dialogs and never shown together, and none of them appears at the moment they act.</strong> That is a weaker claim than "hidden" and it is the true one — which matters, because it means the remaining work is <em>gathering</em> existing controls rather than exposing buried state.</p>
 <p><strong>Still to do:</strong> gather the four into one visible setting that defaults to on. Not built — it touches three more dialogs, and the announcement already removes the silence that made this a finding.</p>
 </div>
-
-
-
 <div class="callout">
 <h4>Decided by the owner, Aug 6, 2026 — <strong>leave <code>pidOnCHARGE</code> ON</strong> and announce it. This spec recommended turning it off.</h4>
 <p>Owner: <em>"leave pidOnCHARGE ON, and add the announcement."</em></p>
@@ -56,14 +139,13 @@ all off      Background …/nut-dry-and-roast-335F.alog loaded successfully
 <p><strong>What was actually wrong is the silence.</strong> The complaint was that control switched <em>accidentally</em> — and re-read with the owner's later statement that they are "not usually running unguided roasts", the accident is that nothing said so, minutes after a file was opened and forgotten. Not that it happened.</p>
 <p>So the fix is one line of feedback, not a settings change:</p>
 <ul>
-  <li><strong>Keep <code>pidOnCHARGE = True</code>.</strong> No change to how a roast runs.</li>
-  <li><strong>Announce the handover when it fires</strong> — a message-line note at CHARGE naming what took over and what it is following, e.g. <em>"PID on — following background"</em>. After the fact, not a prompt; a prompt at CHARGE would be worse than the silence.</li>
-  <li><strong>Same code change as the background-load announcement above.</strong> Both are "say what you just did", in two places, and they should land together so the wording matches.</li>
+<li><strong>Keep <code>pidOnCHARGE = True</code>.</strong> No change to how a roast runs.</li>
+<li><strong>Announce the handover when it fires</strong> — a message-line note at CHARGE naming what took over and what it is following, e.g. <em>"PID on — following background"</em>. After the fact, not a prompt; a prompt at CHARGE would be worse than the silence.</li>
+<li><strong>Same code change as the background-load announcement above.</strong> Both are "say what you just did", in two places, and they should land together so the wording matches.</li>
 </ul>
 <p><strong>This narrows the principle rather than abandoning it.</strong> A reference action must not <em>quietly</em> become a control action — quietly is the operative word, and both of the owner's answers point the same way: applying is correct here, applying in silence is not.</p>
 <p><em>The one thing that would reopen this:</em> charging beans without wanting the burner driven — a warm-up, a test, a manual batch. If that ever becomes routine, off is safer, because a flag that is right most of the time is worse than an explicit press.</p>
 </div>
-
 <div class="callout">
 <h4>Decided Aug 6, 2026 — <strong>stay on EXPERT</strong>, and the question was wrong anyway</h4>
 <p>This spec recommended dropping to DEFAULT. <strong>Withdrawn</strong>, for two reasons, the second bigger than the first.</p>
@@ -72,94 +154,137 @@ all off      Background …/nut-dry-and-roast-335F.alog loaded successfully
 <p>Also worth knowing the mode was never chosen: <code>main.py:18119</code> migrates <em>existing</em> users to EXPERT while new installs get DEFAULT. It was inherited.</p>
 <p>The real work is <a href="roasting-ui.html">roasting-ui</a>, and the owner set its direction: <strong>"build the UI off of what buttons I click."</strong> That is instrumentation-first design — record which controls actually get pressed during real roasts, then build the interface from the evidence rather than from a guess about what a roaster needs. Recorded there as the governing principle.</p>
 </div>
-
-<h2>What actually happens, in order</h2>
-
+</section>
+<h2 class="part">Detail</h2>
+<details id="what-actually-happens-in-order" open><summary>What actually happens, in order</summary>
+<div class="secbody">
 <p>Derived Aug 6, 2026 from this install's settings and the 4.2.1 source. Re-derive the settings half with:</p>
 <pre><code>python3 -c "import plistlib;d=plistlib.load(open('$HOME/Library/Preferences/org.artisan-scope.Artisan.plist','rb'));print({k:d[k] for k in d if 'PID' in k or 'background' in k.lower()})"</code></pre>
-
 <table>
-  <tr><th>#</th><th>Setting</th><th>This install</th><th>Artisan default</th><th>Effect</th></tr>
-  <tr><td>1</td><td><code>loadpidfrombackground</code></td><td><strong>True</strong></td><td>False</td><td>Loading a background overwrites Kp, Ki, Kd, PID source and lookahead from the file (<code>main.py:14429</code>).</td></tr>
-  <tr><td>2</td><td><code>svMode</code></td><td><strong>2</strong></td><td>0</td><td>2 = "Follow (background profile)" (<code>pid_control.py:1197</code>). The setpoint tracks the background curve (<code>:1680</code>).</td></tr>
-  <tr><td>3</td><td><code>pidOnCHARGE</code></td><td><strong>True</strong></td><td>False</td><td><strong>The PID switches itself on at CHARGE</strong> (<code>canvas.py:14426</code>) — no button, no prompt.</td></tr>
-  <tr><td>4</td><td><code>pidOffDROP</code></td><td>True</td><td>False</td><td>And off again at DROP.</td></tr>
+<tr><th>#</th><th>Setting</th><th>This install</th><th>Artisan default</th><th>Effect</th></tr>
+<tr><td>1</td><td><code>loadpidfrombackground</code></td><td><strong>True</strong></td><td>False</td><td>Loading a background overwrites Kp, Ki, Kd, PID source and lookahead from the file (<code>main.py:14429</code>).</td></tr>
+<tr><td>2</td><td><code>svMode</code></td><td><strong>2</strong></td><td>0</td><td>2 = "Follow (background profile)" (<code>pid_control.py:1197</code>). The setpoint tracks the background curve (<code>:1680</code>).</td></tr>
+<tr><td>3</td><td><code>pidOnCHARGE</code></td><td><strong>True</strong></td><td>False</td><td><strong>The PID switches itself on at CHARGE</strong> (<code>canvas.py:14426</code>) — no button, no prompt.</td></tr>
+<tr><td>4</td><td><code>pidOffDROP</code></td><td>True</td><td>False</td><td>And off again at DROP.</td></tr>
 </table>
-
 <p>Read as a sequence: <strong>load a background → its tuning silently replaces yours → the setpoint starts following its curve → and the moment you mark CHARGE, the controller takes the burner.</strong> Three of those four are not Artisan defaults; this install turned them on. Each is defensible alone. Together they mean the act of opening a file decides who drives the roast.</p>
-
 <p>That is exactly the reported symptom — <em>"auto burner when background is loaded … that accidentally switches control"</em> — and it is worth being precise about the trigger: <strong>the handover happens at CHARGE, not at load.</strong> Loading the file arms it; charging the beans fires it. That gap is why it feels accidental. By the time control changes hands, the file was opened minutes ago and is no longer on your mind.</p>
-
-<h2>The principle</h2>
-
+</div></details>
+<details id="the-principle" open><summary>The principle</summary>
+<div class="secbody">
 <blockquote><p><strong>Loading a plan is a reference action. Engaging the controller is a control action. A reference action must never become a control action on its own.</strong></p></blockquote>
-
 <p>Everything below follows from that one line. A background profile is a <em>reference</em> — the shape you are trying to hit. Wanting to see it is not the same as wanting a controller to chase it, and the UI currently offers no way to say one without eventually getting the other.</p>
-
-<h2><del>The elegant fix is one flag</del> — superseded Aug 6, 2026</h2>
+</div></details>
+<details id="the-elegant-fix-is-one-flag-superseded-a" open><summary><del>The elegant fix is one flag</del> — superseded Aug 6, 2026</summary>
+<div class="secbody">
 <p class="meta">Kept for its reasoning, which still holds. The conclusion is reversed: see the decision above.</p>
-
 <p>It is tempting to redesign the whole PID dialog. It is not necessary. <strong>Of the four settings, exactly one converts a loaded plan into a moving burner: <code>pidOnCHARGE</code>.</strong></p>
-
 <ul>
-  <li>With it off, everything else stays <em>inert</em>. The background loads, its tuning is there, the setpoint would follow it — and nothing acts until you press the control on. You keep the whole "follow the background" workflow and lose only the surprise.</li>
-  <li>With it on, no amount of UI polish removes the trap, because the trigger is a roast event rather than a user action.</li>
+<li>With it off, everything else stays <em>inert</em>. The background loads, its tuning is there, the setpoint would follow it — and nothing acts until you press the control on. You keep the whole "follow the background" workflow and lose only the surprise.</li>
+<li>With it on, no amount of UI polish removes the trap, because the trigger is a roast event rather than a user action.</li>
 </ul>
-
 <p>This is a settings change, not code. It is instantly reversible. It restores Artisan's own default. <strong>Do this first, and evaluate whether anything else is still wanted afterwards</strong> — the remaining items may well stop mattering.</p>
-
-<h2>Then: four hidden flags become one visible action</h2>
-
+</div></details>
+<details id="then-four-hidden-flags-become-one-visibl" open><summary>Then: four hidden flags become one visible action</summary>
+<div class="secbody">
 <p>The deeper design problem is that background loading has <strong>four independent always-on flags</strong>, none of which announce themselves at the moment they fire:</p>
-
 <table>
-  <tr><th>Flag</th><th>Silently overwrites</th></tr>
-  <tr><td><code>loadpidfrombackground</code></td><td>PID tuning</td></tr>
-  <tr><td><code>loadRampSoakFromBackground</code></td><td>Ramp/soak programme</td></tr>
-  <tr><td><code>loadalarmsfrombackground</code></td><td>Alarms — and upstream's own comment warns this "would overload the one of the foreground profile"</td></tr>
-  <tr><td><code>phasesfromBackgroundflag</code></td><td>Phase boundaries</td></tr>
+<tr><th>Flag</th><th>Silently overwrites</th></tr>
+<tr><td><code>loadpidfrombackground</code></td><td>PID tuning</td></tr>
+<tr><td><code>loadRampSoakFromBackground</code></td><td>Ramp/soak programme</td></tr>
+<tr><td><code>loadalarmsfrombackground</code></td><td>Alarms — and upstream's own comment warns this "would overload the one of the foreground profile"</td></tr>
+<tr><td><code>phasesfromBackgroundflag</code></td><td>Phase boundaries</td></tr>
 </table>
-
 <p>Four checkboxes in three different dialogs, each meaning "when I open a file, let it change my machine's behaviour". Nobody holds that model in their head while loading a profile.</p>
-
 <p><strong>Proposal: replace them with one explicit action.</strong> Loading a background always loads <em>the curve</em>. Applying its settings becomes a button — "Apply this background's settings" — that says what it will overwrite and does it once, when pressed. One action, visible, at the moment of intent, instead of four invisible ones firing at the moment of file-open.</p>
-
 <p>This is strictly less code than it sounds: the four <code>loadXFromProfile</code> functions already exist and already do the work. The change is <em>when</em> they are called, not what they do.</p>
-
-<h2>Simplifying the UI: Artisan already did it</h2>
-
+</div></details>
+<details id="simplifying-the-ui-artisan-already-did-i" open><summary>Simplifying the UI: Artisan already did it</summary>
+<div class="secbody">
 <p>Artisan ships three UI modes (<code>main.py:1353</code>), and this install is on the busiest one:</p>
-
 <table>
-  <tr><th>Mode</th><th>Value</th><th>Behaviour</th></tr>
-  <tr><td>EXPERT</td><td>1 — <strong>current setting</strong></td><td>Everything. Analyze menu, simulator, wheel editor, every LCD and slider entry.</td></tr>
-  <tr><td>DEFAULT</td><td>2 — <strong>recommended</strong></td><td>Hides the expert-only tools; keeps the Tools menu, so the Designer stays reachable.</td></tr>
-  <tr><td>PRODUCTION</td><td>3</td><td>Hides the Tools menu entirely, plus buttons/sliders/PID-LCD entries unless already in use.</td></tr>
+<tr><th>Mode</th><th>Value</th><th>Behaviour</th></tr>
+<tr><td>EXPERT</td><td>1 — <strong>current setting</strong></td><td>Everything. Analyze menu, simulator, wheel editor, every LCD and slider entry.</td></tr>
+<tr><td>DEFAULT</td><td>2 — <strong>recommended</strong></td><td>Hides the expert-only tools; keeps the Tools menu, so the Designer stays reachable.</td></tr>
+<tr><td>PRODUCTION</td><td>3</td><td>Hides the Tools menu entirely, plus buttons/sliders/PID-LCD entries unless already in use.</td></tr>
 </table>
-
 <p><strong>Do not jump to PRODUCTION.</strong> <code>create_tools_menu</code> is gated on <code>ui_mode is not UI_MODE.PRODUCTION</code> — the whole Tools menu disappears, and both Designers live in it. For a roastery that designs profiles, PRODUCTION removes the wrong things.</p>
-
 <p>DEFAULT is one settings change, no code, instantly reversible, and it is the honest first move: <strong>find out how much of the clutter is Artisan being complex versus this install being set to EXPERT.</strong> Only design new UI for whatever still annoys after that.</p>
-
-<h2>If more is wanted after those three changes</h2>
-
+</div></details>
+<details id="if-more-is-wanted-after-those-three-chan" open><summary>If more is wanted after those three changes</summary>
+<div class="secbody">
 <p>Listed in order of value, none of them started:</p>
-
 <ul>
-  <li><strong>One unambiguous "who is driving" indicator.</strong> Control state is currently spread across the CONTROL button, the PID LCDs, the slider positions and two dialogs. One persistent readout — <em>burner: manual</em> / <em>burner: PID following background</em> — would have made this whole class of confusion visible the first time it happened. This is the highest-value UI addition here, and the only one that would have prevented the original complaint.</li>
-  <li><strong>Announce automatic transitions.</strong> If <code>pidOnCHARGE</code> is ever wanted again, it should say so in the message line when it fires. Silent handover is the actual defect; automatic handover is only a defect because it is silent.</li>
-  <li><strong>Hide what this machine cannot do.</strong> This roaster reports no <code>HS</code> and no event flags (<a href="kaleido-machine-adaptations.html">Findings 2 and 3</a>), so any UI bound to them is dead weight on this install.</li>
+<li><strong>One unambiguous "who is driving" indicator.</strong> Control state is currently spread across the CONTROL button, the PID LCDs, the slider positions and two dialogs. One persistent readout — <em>burner: manual</em> / <em>burner: PID following background</em> — would have made this whole class of confusion visible the first time it happened. This is the highest-value UI addition here, and the only one that would have prevented the original complaint.</li>
+<li><strong>Announce automatic transitions.</strong> If <code>pidOnCHARGE</code> is ever wanted again, it should say so in the message line when it fires. Silent handover is the actual defect; automatic handover is only a defect because it is silent.</li>
+<li><strong>Hide what this machine cannot do.</strong> This roaster reports no <code>HS</code> and no event flags (<a href="kaleido-machine-adaptations.html">Findings 2 and 3</a>), so any UI bound to them is dead weight on this install.</li>
 </ul>
-
-<h2>What was verified, and what was not</h2>
-
+</div></details>
+<details id="what-was-verified-and-what-was-not"><summary>What was verified, and what was not</summary>
+<div class="secbody">
 <ul>
-  <li><strong>Verified Aug 6, 2026:</strong> all four settings values read from this install's plist; the four load-flag call sites in <code>main.py</code>; <code>svMode</code>'s meaning and its Follow-Background branch; the <code>pidOnCHARGE</code> trigger in <code>canvas.py:14426</code>; the three UI modes and the PRODUCTION gate on the Tools menu. Line numbers against <code>fb2703f89</code>.</li>
-  <li><strong>Not verified — and it matters:</strong> none of this has been watched happening. The chain was traced by reading code and settings, not by loading a background and charging. <em>The cheap confirmation is to load a background, mark CHARGE with no beans and no heat, and see whether the PID turns itself on.</em> Do that before changing anything, so the fix can be shown to have fixed something.</li>
-  <li><strong>Not established:</strong> whether the owner wants the background's settings <em>available</em> or simply <em>gone</em>. The recommendation assumes available-on-request; the second decision asks directly.</li>
-  <li><strong>Out of scope here:</strong> whether the PID tuning in those background files is any good. Nothing in this spec judges the numbers, only who gets to install them and when.</li>
+<li><strong>Verified Aug 6, 2026:</strong> all four settings values read from this install's plist; the four load-flag call sites in <code>main.py</code>; <code>svMode</code>'s meaning and its Follow-Background branch; the <code>pidOnCHARGE</code> trigger in <code>canvas.py:14426</code>; the three UI modes and the PRODUCTION gate on the Tools menu. Line numbers against <code>fb2703f89</code>.</li>
+<li><strong>Not verified — and it matters:</strong> none of this has been watched happening. The chain was traced by reading code and settings, not by loading a background and charging. <em>The cheap confirmation is to load a background, mark CHARGE with no beans and no heat, and see whether the PID turns itself on.</em> Do that before changing anything, so the fix can be shown to have fixed something.</li>
+<li><strong>Not established:</strong> whether the owner wants the background's settings <em>available</em> or simply <em>gone</em>. The recommendation assumes available-on-request; the second decision asks directly.</li>
+<li><strong>Out of scope here:</strong> whether the PID tuning in those background files is any good. Nothing in this spec judges the numbers, only who gets to install them and when.</li>
 </ul>
+</div></details>
 
 </div>
-</body>
-</html>
+
+<script>
+(function(){
+  var header = document.getElementById('pagetop');
+  var rail   = header.querySelector('nav.rail');
+  var links  = Array.prototype.slice.call(rail.querySelectorAll('a'));
+  function measure(){ document.documentElement.style.setProperty('--hdr', header.offsetHeight + 'px'); }
+  measure();
+  if (window.ResizeObserver) new ResizeObserver(measure).observe(header); else window.addEventListener('resize', measure);
+  function reveal(el){ var d = el; while (d) { if (d.tagName === 'DETAILS') d.open = true; d = d.parentElement; } if (el.tagName === 'DETAILS') el.open = true; }
+  function goTo(id, push){
+    var el = document.getElementById(id); if (!el) return;
+    reveal(el); measure(); el.scrollIntoView({behavior:'smooth', block:'start'});
+    if (push && history.replaceState) history.replaceState(null, '', '#' + id);
+    setActive(id);
+  }
+  links.forEach(function(a){ a.addEventListener('click', function(e){ e.preventDefault(); goTo(a.getAttribute('href').slice(1), true); }); });
+  function setActive(id){ links.forEach(function(a){ a.classList.toggle('active', a.getAttribute('href') === '#' + id); }); }
+  header.querySelectorAll('button[data-all]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var open = b.getAttribute('data-all') === 'open';
+      document.querySelectorAll('details').forEach(function(d){ d.open = open; });
+      measure();
+    });
+  });
+  window.addEventListener('scroll', function(){ header.classList.toggle('scrolled', window.scrollY > 40); }, {passive:true});
+  var targets = links.map(function(a){ return document.getElementById(a.getAttribute('href').slice(1)); }).filter(Boolean);
+  function onScroll(){
+    var line = header.offsetHeight + 24, best = null, bestTop = -Infinity;
+    targets.forEach(function(el){ var t = el.getBoundingClientRect().top; if (t <= line && t > bestTop) { bestTop = t; best = el; } });
+    if (!best && targets.length) best = targets[0];
+    if (best) setActive(best.id);
+  }
+  window.addEventListener('scroll', onScroll, {passive:true}); onScroll();
+  function fromHash(){ if (location.hash.length > 1) goTo(location.hash.slice(1), false); }
+  fromHash(); window.addEventListener('hashchange', fromHash);
+})();
+</script>
+<script>
+/* collapsing a section from its stuck title leaves you below where it ended;
+   bring its title back into view. Not on Expand/Collapse all. */
+(function(){
+  var bulkUntil = 0;
+  document.querySelectorAll('button[data-all]').forEach(function(b){
+    b.addEventListener('click', function(){ bulkUntil = Date.now() + 400; }, true);
+  });
+  document.querySelectorAll('details').forEach(function(d){
+    d.addEventListener('toggle', function(){
+      if (d.open || Date.now() < bulkUntil) return;
+      var hdr = document.getElementById('pagetop').offsetHeight;
+      if (d.getBoundingClientRect().top < hdr) d.scrollIntoView({block:'start'});
+    });
+  });
+})();
+</script>
+
+</body></html>

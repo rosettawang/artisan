@@ -1,101 +1,239 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Nudging the background is a measurement, and Artisan throws it away</title>
-  <meta name="spec-status" content="open" />
-  <meta name="spec-blocker" content="Oct 26, 2026 -- PARKED, and the Aug reason was wrong. It said steps 3-4 only need elapsed time while roasts accumulate nudge data. 11 weeks later zero profiles carry backgroundprofile_moved_x/_y, for two reasons: (1) autosave pointed at a renamed folder, so nothing was saved Aug 8 - Oct 26 (fixed Oct 26); (2) the decisive one -- every roast is recorded by release Artisan 4.2.0, which does not contain this spec's steps 1-2 at all. Data can only start accumulating once roasts run on the fork; see the decision in mcp-server." />
-  <meta name="spec-touches" content="src/artisanlib/canvas.py src/artisanlib/main.py" />
-  <meta name="spec-needs" content="control-handover-and-ui" />
-  <link rel="stylesheet" href="spec.css" />
-</head>
-<body>
-<div class="internal">Internal planning dashboard — <b>fork-only, never part of an upstream PR</b></div>
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nudging the background is a measurement, and Artisan throws it away</title>
+<meta content="open" name="spec-status"/>
+<meta content="Oct 26, 2026 -- PARKED, and the Aug reason was wrong. It said steps 3-4 only need elapsed time while roasts accumulate nudge data. 11 weeks later zero profiles carry backgroundprofile_moved_x/_y, for two reasons: (1) autosave pointed at a renamed folder, so nothing was saved Aug 8 - Oct 26 (fixed Oct 26); (2) the decisive one -- every roast is recorded by release Artisan 4.2.0, which does not contain this spec's steps 1-2 at all. Data can only start accumulating once roasts run on the fork; see the decision in mcp-server." name="spec-blocker"/>
+<meta content="src/artisanlib/canvas.py src/artisanlib/main.py" name="spec-touches"/>
+<meta content="control-handover-and-ui" name="spec-needs"/>
+<style>
+:root{
+  --fg:#1a1a1a;--muted:#666;--line:#e2e2e2;--accent:#2b6cb0;--bg:#fff;--sum:#f5f6f8;
+  --warn:#b45309;--warnbg:#fffbeb;--ok:#15803d;--okbg:#f0fdf4;--stop:#b91c1c;--stopbg:#fef2f2;
+  --hdr:96px;
+}
+*{box-sizing:border-box}
+body{font:16px/1.55 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);margin:0}
+.wrap{max-width:940px;margin:0 auto;padding:0 22px 90px}
+header.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:14px 22px 0}
+header.top .hrow{max-width:896px;margin:0 auto;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1.doctitle{font-size:22px;margin:0;line-height:1.25}
+.stamp{font-size:12px;color:var(--muted);white-space:nowrap}
+.tools{margin-left:auto;display:flex;gap:6px;align-items:baseline}
+.tools button,.tools a.back{font:inherit;font-size:12px;border:1px solid var(--line);background:#fafafa;border-radius:6px;padding:4px 9px;cursor:pointer;color:var(--fg);text-decoration:none}
+.tools button:hover,.tools a.back:hover{background:#eef2f9;border-color:var(--accent)}
+nav.rail{max-width:896px;margin:0 auto;display:flex;gap:2px 14px;flex-wrap:wrap;padding:10px 0 9px;font-size:13px;overflow-x:auto}
+nav.rail a{color:var(--muted);text-decoration:none;white-space:nowrap;padding:2px 0;border-bottom:2px solid transparent}
+nav.rail a:hover{color:var(--accent)}
+nav.rail a.active{color:var(--accent);font-weight:600;border-bottom-color:var(--accent)}
+header.top.scrolled h1.doctitle{font-size:16px}
+header.top.scrolled{padding-top:9px}
+[id]{scroll-margin-top:calc(var(--hdr) + 10px)}
+.intro{color:var(--muted);font-size:14.5px;margin:20px 0 4px}
+.intro p{margin:0}
+.internal{font-size:12px;color:var(--muted);margin-top:12px}
+.rec{border:1px solid var(--line);border-left:4px solid var(--accent);background:var(--sum);border-radius:0 8px 8px 0;padding:14px 16px;margin:18px 0 6px}
+.rec .verdict{font-weight:700;font-size:17px;margin:0 0 4px}
+.rec.go{border-left-color:var(--ok);background:var(--okbg)}
+.rec p{margin:4px 0 0}
+h2.part{font-size:19px;border-top:2px solid var(--line);padding-top:16px;margin:34px 0 10px}
+details{border:1px solid var(--line);border-radius:8px;margin:8px 0;overflow:hidden}
+summary{cursor:pointer;padding:11px 14px;background:var(--sum);font-weight:600;list-style:none;font-size:15px}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"\25B8";display:inline-block;width:1em;color:var(--accent);transition:transform .15s}
+details[open]>summary::before{transform:rotate(90deg)}
+details[open]>summary{border-bottom:1px solid var(--line)}
+.secbody{padding:2px 16px 10px}
+.flag{background:var(--warnbg);border-left:3px solid var(--warn);padding:9px 13px;margin:10px 0;font-size:14.5px;border-radius:0 6px 6px 0}
+.stopflag{background:var(--stopbg);border-left:3px solid var(--stop);padding:9px 13px;margin:10px 0;font-size:14.5px;border-radius:0 6px 6px 0}
+.verified{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 6px;white-space:nowrap}
+.unverified{font-size:12px;color:var(--warn);border:1px solid var(--warn);border-radius:4px;padding:1px 6px;white-space:nowrap}
+.tablewrap{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:var(--sum)}
+code{background:#f0f1f3;padding:1px 5px;border-radius:4px;font-size:13px}
+pre{background:#f0f1f3;padding:10px 12px;border-radius:6px;overflow-x:auto;font-size:13px}
+pre code{background:none;padding:0}
+a{color:var(--accent)}
+.action{border:2px solid var(--accent);border-radius:8px;padding:13px 16px;margin:14px 0}
+.action .lbl{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);display:block;margin-bottom:3px}
+@media print{header.top{position:static;border-bottom:none}nav.rail,.tools{display:none}details{break-inside:avoid}details>summary{background:#fff}}
+</style>
+<style>
+h3{font-size:16px;margin:18px 0 6px} h4{margin:0 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.callout{border:1px solid var(--line);border-left:4px solid var(--accent);background:var(--sum);border-radius:0 8px 8px 0;padding:12px 16px;margin:12px 0}
+.callout.warn{border-left-color:var(--warn);background:var(--warnbg)}
+.callout.warn h4{color:var(--warn)}
+.callout p:last-child{margin-bottom:0}
+blockquote{margin:12px 0;padding:4px 16px;border-left:3px solid var(--line);color:var(--muted)}
+del{color:#8a8a8e}
+.meta{font-size:12.5px;color:var(--muted)}
+.overview{margin-top:6px}
+</style>
+<style>
+/* section titles stick under the header while you are inside the section,
+   so the collapse arrow is always one click away (owner, 28 Nov 2026) */
+details{overflow:visible}
+details>summary{position:sticky;top:var(--hdr);z-index:10;border-radius:7px}
+details[open]>summary{border-radius:7px 7px 0 0;box-shadow:0 1px 0 var(--line)}
+details>summary:hover{background:#eceef2}
+</style>
+
+</head><body>
+
+<header class="top" id="pagetop">
+  <div class="hrow">
+    <h1 class="doctitle">Nudging the background is a measurement, and Artisan throws it away</h1>
+    <span class="stamp">Opened 06 Aug 2026 · fork-only, never part of an upstream PR</span>
+    <span class="tools">
+      <a class="back" href="index.html">← Specs index</a>
+      <button type="button" data-all="open">Expand all</button>
+      <button type="button" data-all="close">Collapse all</button>
+    </span>
+  </div>
+  <nav class="rail" aria-label="Sections">
+    <a href="#overview">Overview</a>
+    <a href="#why-you-move-it">Why you move it</a>
+    <a href="#what-it-actually-does">What it actually does</a>
+    <a href="#finding-1-while-the-pid-follows-this-is-">Finding 1</a>
+    <a href="#finding-2-the-number-exists-and-is-delib">Finding 2</a>
+    <a href="#what-artisan-already-offers-and-where-it">What Artisan already…</a>
+    <a href="#decided-here-not-queued">Decided here</a>
+    <a href="#the-proposal">The proposal</a>
+    <a href="#what-was-verified-and-what-was-not">What was verified</a>
+  </nav>
+</header>
+
 <div class="wrap">
 
-<p><a href="index.html">← Specs index</a></p>
-
-<h1>Nudging the background is a measurement, and Artisan throws it away</h1>
-
+<section class="overview" id="overview">
 <p class="lede">You move the background left or right when the roast stops matching the plan. That act is the most honest measurement in the whole session — it is the roaster saying, in seconds, exactly how wrong the plan was. Artisan tracks the number in memory, resets it to zero in five different places, and never writes it to disk.</p>
-
-<h2>Why you move it</h2>
-
+</section>
+<h2 class="part">Detail</h2>
+<details id="why-you-move-it" open><summary>Why you move it</summary>
+<div class="secbody">
 <p>A background profile is a plan drawn before the roast. Reality diverges from it for reasons that are mostly not the plan's fault — the charge went in late, the drum was hotter or colder than last time, the ambient changed, the batch mass differed. When that happens the curve on screen stops being a useful reference: it is the right <em>shape</em> in the wrong <em>place</em>.</p>
-
 <p>Sliding it left or right puts the shape back over reality so it can go on being a reference. <strong>The moment you reach for that control is the moment you noticed the plan was wrong</strong> — and how far you drag it is the size of the error, in seconds.</p>
-
-<h2>What it actually does</h2>
-
+</div></details>
+<details id="what-it-actually-does" open><summary>What it actually does</summary>
+<div class="secbody">
 <p><code>movebackground(direction, step)</code> (<code>canvas.py:17262</code>) does not adjust a view offset. It <strong>mutates the background data</strong>: for left/right it walks <code>timeB</code> and adds or subtracts <code>step</code> from every point, then accumulates the total into <code>backgroundprofile_moved_x</code>. Up/down does the same to <code>temp1B</code>/<code>temp2B</code> and <code>backgroundprofile_moved_y</code>.</p>
-
 <p>This install moves in bigger jumps than stock: <code>background.movespeed = 50</code> against a default of 30 (<code>canvas.py:1526</code>) — consistent with someone who uses this control routinely rather than occasionally.</p>
-
-<h2>Finding 1 — while the PID follows, this is a live control input</h2>
-
+</div></details>
+<details id="finding-1-while-the-pid-follows-this-is-" open><summary>Finding 1 — while the PID follows, this is a live control input</summary>
+<div class="secbody">
 <div class="callout warn">
 <p>With <code>svMode = 2</code> ("Follow background") and the PID on, the setpoint is read from the background <strong>on every sampling tick</strong>:</p>
 <pre><code>res = self.aw.qmc.backgroundSmoothedBTat(tx + self.svLookahead)   # pid_control.py</code></pre>
 <p>It samples <code>timeB</code> live. So dragging the background left or right <strong>changes the temperature the burner is chasing, immediately</strong>. There is no confirmation, no annotation, and nothing in the UI that distinguishes this from adjusting a view.</p>
 <p>This is the same failure shape as <a href="control-handover-and-ui.html">the CHARGE handover</a>: an action that reads as "looking at things" is wired to an action that drives heat. It belongs to the same principle — <em>a reference action must never quietly become a control action</em> — and it is the second instance found, which suggests looking for a third rather than treating either as a one-off.</p>
 </div>
-
-<h2>Finding 2 — the number exists, and is deliberately discarded</h2>
-
+</div></details>
+<details id="finding-2-the-number-exists-and-is-delib" open><summary>Finding 2 — the number exists, and is deliberately discarded</summary>
+<div class="secbody">
 <p><code>backgroundprofile_moved_x</code> holds the cumulative shift. It is:</p>
-
 <ul>
-  <li><strong>tracked</strong> — incremented and decremented on every move (<code>canvas.py:17289</code>, <code>:17298</code>)</li>
-  <li><strong>used to undo itself</strong> — <code>canvas.py:8331</code> moves the background back by the accumulated amount</li>
-  <li><strong>reset to zero in five places</strong> — <code>main.py:14301</code> (on background load), <code>:25675</code>, <code>:27870</code>, <code>:28349</code>, <code>:28357</code></li>
-  <li><strong>never written to a profile, a log, or anything else.</strong> It does not appear in save or load.</li>
+<li><strong>tracked</strong> — incremented and decremented on every move (<code>canvas.py:17289</code>, <code>:17298</code>)</li>
+<li><strong>used to undo itself</strong> — <code>canvas.py:8331</code> moves the background back by the accumulated amount</li>
+<li><strong>reset to zero in five places</strong> — <code>main.py:14301</code> (on background load), <code>:25675</code>, <code>:27870</code>, <code>:28349</code>, <code>:28357</code></li>
+<li><strong>never written to a profile, a log, or anything else.</strong> It does not appear in save or load.</li>
 </ul>
-
 <p>So the workflow today is: notice the plan is wrong → measure exactly how wrong by dragging until it fits → and then lose that measurement the next time a background is loaded. The next roast starts from the same unadjusted plan, and the correction has to be rediscovered by hand, mid-roast, again.</p>
-
 <p><strong>This is the whole point of the spec.</strong> The fix is not new machinery — the number is already computed. It needs to survive.</p>
-
-<h2>What Artisan already offers, and where it falls short</h2>
-
+</div></details>
+<details id="what-artisan-already-offers-and-where-it" open><summary>What Artisan already offers, and where it falls short</summary>
+<div class="secbody">
 <table>
-  <tr><th>Mechanism</th><th>What it does</th><th>Why it is not enough</th></tr>
-  <tr><td><code>timealign()</code> / <code>alignEvent</code><br /><code>canvas.py:5938</code>, <code>:1339</code></td><td>Anchors the background to the foreground on a chosen event — CHARGE, DRY, FCs, FCe, SCs, SCe, DROP or ALL.</td><td>Exact and principled, and it is the right answer when the problem is "the charge was late". It cannot express "the whole plan was optimistic", which is what a mid-roast nudge usually means, and it only helps once the anchoring event has actually happened.</td></tr>
-  <tr><td><code>svLookahead</code></td><td>The PID targets the background value at <code>tx + svLookahead</code> — it aims ahead of the curve.</td><td>This is a permanent bias, set in a dialog before the roast. It is the designed knob for "chase slightly ahead", not for "today is running 40 seconds behind".</td></tr>
+<tr><th>Mechanism</th><th>What it does</th><th>Why it is not enough</th></tr>
+<tr><td><code>timealign()</code> / <code>alignEvent</code><br/><code>canvas.py:5938</code>, <code>:1339</code></td><td>Anchors the background to the foreground on a chosen event — CHARGE, DRY, FCs, FCe, SCs, SCe, DROP or ALL.</td><td>Exact and principled, and it is the right answer when the problem is "the charge was late". It cannot express "the whole plan was optimistic", which is what a mid-roast nudge usually means, and it only helps once the anchoring event has actually happened.</td></tr>
+<tr><td><code>svLookahead</code></td><td>The PID targets the background value at <code>tx + svLookahead</code> — it aims ahead of the curve.</td><td>This is a permanent bias, set in a dialog before the roast. It is the designed knob for "chase slightly ahead", not for "today is running 40 seconds behind".</td></tr>
 </table>
-
 <p>Worth saying plainly: <strong>if the usual reason for nudging is a late or early charge, <code>alignEvent = 0</code> (CHARGE) already solves it exactly and automatically.</strong> Try that before building anything. The nudge-as-data work below is for the residual case where the shape itself needs revising.</p>
-
-<h2>Decided here, not queued</h2>
-
+</div></details>
+<details id="decided-here-not-queued" open><summary>Decided here, not queued</summary>
+<div class="secbody">
 <p>Three calls that were briefly written up as owner decisions and should not have been. All three are engineering, cheap and reversible; none needs roasting knowledge.</p>
-
 <ul>
-  <li><strong>Persist the offset — yes.</strong> The number already exists in memory and is thrown away; writing it to the profile is one field in save/load. There is no argument on the other side.</li>
-  <li><strong>Nudging while the PID follows: warn, do not refuse.</strong> Refusing would remove a legitimate mid-roast tool to prevent a surprise, which is the wrong trade. A message-line note naming the new offset is enough. The defect is that it is <em>silent</em>, not that it is possible.</li>
-  <li><strong>Align-on-event: offer it, do not force it.</strong> <code>alignEvent = 0</code> already solves the late-charge case exactly, so it should be surfaced as the first thing to try — but it cannot express "the whole plan was optimistic", so manual nudging stays.</li>
+<li><strong>Persist the offset — yes.</strong> The number already exists in memory and is thrown away; writing it to the profile is one field in save/load. There is no argument on the other side.</li>
+<li><strong>Nudging while the PID follows: warn, do not refuse.</strong> Refusing would remove a legitimate mid-roast tool to prevent a surprise, which is the wrong trade. A message-line note naming the new offset is enough. The defect is that it is <em>silent</em>, not that it is possible.</li>
+<li><strong>Align-on-event: offer it, do not force it.</strong> <code>alignEvent = 0</code> already solves the late-charge case exactly, so it should be surfaced as the first thing to try — but it cannot express "the whole plan was optimistic", so manual nudging stays.</li>
 </ul>
-
-<h2>The proposal</h2>
-
+</div></details>
+<details id="the-proposal" open><summary>The proposal</summary>
+<div class="secbody">
 <ol>
-  <li><strong>Persist the offset.</strong> Write <code>backgroundprofile_moved_x</code> and <code>_moved_y</code> into the saved profile, and stop resetting them silently. One field each in save/load.</li>
-  <li><strong>Timestamp the nudge, don't just total it.</strong> A single cumulative number says the plan was 40 s off. A record of <em>when</em> each nudge happened says the plan was fine to DRY END and then drifted — which is a different fix. Record (roast time, direction, step, BT at that moment) per nudge.</li>
-  <li><strong>Surface it after the roast, not during.</strong> Mid-roast the operator is busy; the useful moment is when designing the next profile. "Your last three roasts each needed +35 s after first crack" is a profile revision, stated in the only units that matter.</li>
-  <li><strong>Feed it back into the designer.</strong> This is where it pays off: the nudge history is the input for revising the curve, rather than redrawing from memory. Connects directly to <a href="designer-window.html">designer-window</a> and to the roast-design workflow.</li>
+<li><strong>Persist the offset.</strong> Write <code>backgroundprofile_moved_x</code> and <code>_moved_y</code> into the saved profile, and stop resetting them silently. One field each in save/load.</li>
+<li><strong>Timestamp the nudge, don't just total it.</strong> A single cumulative number says the plan was 40 s off. A record of <em>when</em> each nudge happened says the plan was fine to DRY END and then drifted — which is a different fix. Record (roast time, direction, step, BT at that moment) per nudge.</li>
+<li><strong>Surface it after the roast, not during.</strong> Mid-roast the operator is busy; the useful moment is when designing the next profile. "Your last three roasts each needed +35 s after first crack" is a profile revision, stated in the only units that matter.</li>
+<li><strong>Feed it back into the designer.</strong> This is where it pays off: the nudge history is the input for revising the curve, rather than redrawing from memory. Connects directly to <a href="designer-window.html">designer-window</a> and to the roast-design workflow.</li>
 </ol>
-
 <p>Steps 1 and 2 are small and independent. Steps 3 and 4 are the reason to bother.</p>
-
-<h2>What was verified, and what was not</h2>
-
+</div></details>
+<details id="what-was-verified-and-what-was-not"><summary>What was verified, and what was not</summary>
+<div class="secbody">
 <ul>
-  <li><strong>Verified Aug 6, 2026</strong> against <code>fb2703f89</code>: <code>movebackground</code> mutating <code>timeB</code> and accumulating into <code>backgroundprofile_moved_x</code>; the five reset sites; the absence of any save/load of that field; the live <code>backgroundSmoothedBTat(tx + svLookahead)</code> read in the <code>svMode == 2</code> branch; <code>timealign</code>/<code>alignEvent</code> and its event list; and <code>background.movespeed = 50</code> in this install against a default of 30.</li>
-  <li><strong>Not verified:</strong> that nudging while the PID is following visibly moves the burner. This is read from code, not observed. <em>It is also the one claim here that should not be tested during a real roast</em> — check it cold, with a background loaded, PID on and the heater at zero, and watch whether the SV readout tracks the drag.</li>
-  <li><strong>Assumed:</strong> that the reported problem — "that's when I saw a problem and needed to change the profile" — refers to time-shifting rather than the up/down temperature shift. The up/down case has the same structure and the same discarded number (<code>_moved_y</code>), so the proposal covers both, but the emphasis here follows the report.</li>
-  <li><strong>Not investigated:</strong> whether any of the owner's 31 logged roasts would have produced a useful offset history, since none was ever recorded. The first roast after step 1 ships is the first data point.</li>
+<li><strong>Verified Aug 6, 2026</strong> against <code>fb2703f89</code>: <code>movebackground</code> mutating <code>timeB</code> and accumulating into <code>backgroundprofile_moved_x</code>; the five reset sites; the absence of any save/load of that field; the live <code>backgroundSmoothedBTat(tx + svLookahead)</code> read in the <code>svMode == 2</code> branch; <code>timealign</code>/<code>alignEvent</code> and its event list; and <code>background.movespeed = 50</code> in this install against a default of 30.</li>
+<li><strong>Not verified:</strong> that nudging while the PID is following visibly moves the burner. This is read from code, not observed. <em>It is also the one claim here that should not be tested during a real roast</em> — check it cold, with a background loaded, PID on and the heater at zero, and watch whether the SV readout tracks the drag.</li>
+<li><strong>Assumed:</strong> that the reported problem — "that's when I saw a problem and needed to change the profile" — refers to time-shifting rather than the up/down temperature shift. The up/down case has the same structure and the same discarded number (<code>_moved_y</code>), so the proposal covers both, but the emphasis here follows the report.</li>
+<li><strong>Not investigated:</strong> whether any of the owner's 31 logged roasts would have produced a useful offset history, since none was ever recorded. The first roast after step 1 ships is the first data point.</li>
 </ul>
+</div></details>
 
 </div>
-</body>
-</html>
+
+<script>
+(function(){
+  var header = document.getElementById('pagetop');
+  var rail   = header.querySelector('nav.rail');
+  var links  = Array.prototype.slice.call(rail.querySelectorAll('a'));
+  function measure(){ document.documentElement.style.setProperty('--hdr', header.offsetHeight + 'px'); }
+  measure();
+  if (window.ResizeObserver) new ResizeObserver(measure).observe(header); else window.addEventListener('resize', measure);
+  function reveal(el){ var d = el; while (d) { if (d.tagName === 'DETAILS') d.open = true; d = d.parentElement; } if (el.tagName === 'DETAILS') el.open = true; }
+  function goTo(id, push){
+    var el = document.getElementById(id); if (!el) return;
+    reveal(el); measure(); el.scrollIntoView({behavior:'smooth', block:'start'});
+    if (push && history.replaceState) history.replaceState(null, '', '#' + id);
+    setActive(id);
+  }
+  links.forEach(function(a){ a.addEventListener('click', function(e){ e.preventDefault(); goTo(a.getAttribute('href').slice(1), true); }); });
+  function setActive(id){ links.forEach(function(a){ a.classList.toggle('active', a.getAttribute('href') === '#' + id); }); }
+  header.querySelectorAll('button[data-all]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var open = b.getAttribute('data-all') === 'open';
+      document.querySelectorAll('details').forEach(function(d){ d.open = open; });
+      measure();
+    });
+  });
+  window.addEventListener('scroll', function(){ header.classList.toggle('scrolled', window.scrollY > 40); }, {passive:true});
+  var targets = links.map(function(a){ return document.getElementById(a.getAttribute('href').slice(1)); }).filter(Boolean);
+  function onScroll(){
+    var line = header.offsetHeight + 24, best = null, bestTop = -Infinity;
+    targets.forEach(function(el){ var t = el.getBoundingClientRect().top; if (t <= line && t > bestTop) { bestTop = t; best = el; } });
+    if (!best && targets.length) best = targets[0];
+    if (best) setActive(best.id);
+  }
+  window.addEventListener('scroll', onScroll, {passive:true}); onScroll();
+  function fromHash(){ if (location.hash.length > 1) goTo(location.hash.slice(1), false); }
+  fromHash(); window.addEventListener('hashchange', fromHash);
+})();
+</script>
+<script>
+/* collapsing a section from its stuck title leaves you below where it ended;
+   bring its title back into view. Not on Expand/Collapse all. */
+(function(){
+  var bulkUntil = 0;
+  document.querySelectorAll('button[data-all]').forEach(function(b){
+    b.addEventListener('click', function(){ bulkUntil = Date.now() + 400; }, true);
+  });
+  document.querySelectorAll('details').forEach(function(d){
+    d.addEventListener('toggle', function(){
+      if (d.open || Date.now() < bulkUntil) return;
+      var hdr = document.getElementById('pagetop').offsetHeight;
+      if (d.getBoundingClientRect().top < hdr) d.scrollIntoView({block:'start'});
+    });
+  });
+})();
+</script>
+
+</body></html>

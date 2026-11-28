@@ -1,184 +1,301 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>What this Kaleido actually reports, and where the fork drifted from it</title>
-  <meta name="spec-status" content="open" />
-  <meta name="spec-touches" content="src/artisanlib/kaleido.py src/artisanlib/devices.py src/artisanlib/comm.py src/artisanlib/pid_dialogs.py src/artisanlib/designer.py" />
-  <meta name="spec-decision" content="Send the CP210x EINVAL message upstream as a PR? Recommended yes — it is a generic macOS serial fault with no Artisan-specific content, and every Kaleido/Hottop/TC4 user on a Silicon Labs adapter hits it. Does not block; the local fix lands either way." />
-  <meta name="spec-blocker" content="Oct 26, 2026 -- all seven findings are shipped or answered. Open only for the upstream-PR decision. Note the shipped diagnostics live in the fork's kaleido.py, which has never run during a roast (every roast is recorded by release 4.2.0) -- see mcp-server's decision." />
-  <link rel="stylesheet" href="spec.css" />
-</head>
-<body>
-<div class="internal">Internal planning dashboard — <b>fork-only, never part of an upstream PR</b></div>
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What this Kaleido actually reports, and where the fork drifted from it</title>
+<meta content="open" name="spec-status"/>
+<meta content="src/artisanlib/kaleido.py src/artisanlib/devices.py src/artisanlib/comm.py src/artisanlib/pid_dialogs.py src/artisanlib/designer.py" name="spec-touches"/>
+<meta content="Send the CP210x EINVAL message upstream as a PR? Recommended yes — it is a generic macOS serial fault with no Artisan-specific content, and every Kaleido/Hottop/TC4 user on a Silicon Labs adapter hits it. Does not block; the local fix lands either way." name="spec-decision"/>
+<meta content="Oct 26, 2026 -- all seven findings are shipped or answered. Open only for the upstream-PR decision. Note the shipped diagnostics live in the fork's kaleido.py, which has never run during a roast (every roast is recorded by release 4.2.0) -- see mcp-server's decision." name="spec-blocker"/>
+<style>
+:root{
+  --fg:#1a1a1a;--muted:#666;--line:#e2e2e2;--accent:#2b6cb0;--bg:#fff;--sum:#f5f6f8;
+  --warn:#b45309;--warnbg:#fffbeb;--ok:#15803d;--okbg:#f0fdf4;--stop:#b91c1c;--stopbg:#fef2f2;
+  --hdr:96px;
+}
+*{box-sizing:border-box}
+body{font:16px/1.55 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);margin:0}
+.wrap{max-width:940px;margin:0 auto;padding:0 22px 90px}
+header.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:14px 22px 0}
+header.top .hrow{max-width:896px;margin:0 auto;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1.doctitle{font-size:22px;margin:0;line-height:1.25}
+.stamp{font-size:12px;color:var(--muted);white-space:nowrap}
+.tools{margin-left:auto;display:flex;gap:6px;align-items:baseline}
+.tools button,.tools a.back{font:inherit;font-size:12px;border:1px solid var(--line);background:#fafafa;border-radius:6px;padding:4px 9px;cursor:pointer;color:var(--fg);text-decoration:none}
+.tools button:hover,.tools a.back:hover{background:#eef2f9;border-color:var(--accent)}
+nav.rail{max-width:896px;margin:0 auto;display:flex;gap:2px 14px;flex-wrap:wrap;padding:10px 0 9px;font-size:13px;overflow-x:auto}
+nav.rail a{color:var(--muted);text-decoration:none;white-space:nowrap;padding:2px 0;border-bottom:2px solid transparent}
+nav.rail a:hover{color:var(--accent)}
+nav.rail a.active{color:var(--accent);font-weight:600;border-bottom-color:var(--accent)}
+header.top.scrolled h1.doctitle{font-size:16px}
+header.top.scrolled{padding-top:9px}
+[id]{scroll-margin-top:calc(var(--hdr) + 10px)}
+.intro{color:var(--muted);font-size:14.5px;margin:20px 0 4px}
+.intro p{margin:0}
+.internal{font-size:12px;color:var(--muted);margin-top:12px}
+.rec{border:1px solid var(--line);border-left:4px solid var(--accent);background:var(--sum);border-radius:0 8px 8px 0;padding:14px 16px;margin:18px 0 6px}
+.rec .verdict{font-weight:700;font-size:17px;margin:0 0 4px}
+.rec.go{border-left-color:var(--ok);background:var(--okbg)}
+.rec p{margin:4px 0 0}
+h2.part{font-size:19px;border-top:2px solid var(--line);padding-top:16px;margin:34px 0 10px}
+details{border:1px solid var(--line);border-radius:8px;margin:8px 0;overflow:hidden}
+summary{cursor:pointer;padding:11px 14px;background:var(--sum);font-weight:600;list-style:none;font-size:15px}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"\25B8";display:inline-block;width:1em;color:var(--accent);transition:transform .15s}
+details[open]>summary::before{transform:rotate(90deg)}
+details[open]>summary{border-bottom:1px solid var(--line)}
+.secbody{padding:2px 16px 10px}
+.flag{background:var(--warnbg);border-left:3px solid var(--warn);padding:9px 13px;margin:10px 0;font-size:14.5px;border-radius:0 6px 6px 0}
+.stopflag{background:var(--stopbg);border-left:3px solid var(--stop);padding:9px 13px;margin:10px 0;font-size:14.5px;border-radius:0 6px 6px 0}
+.verified{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 6px;white-space:nowrap}
+.unverified{font-size:12px;color:var(--warn);border:1px solid var(--warn);border-radius:4px;padding:1px 6px;white-space:nowrap}
+.tablewrap{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:var(--sum)}
+code{background:#f0f1f3;padding:1px 5px;border-radius:4px;font-size:13px}
+pre{background:#f0f1f3;padding:10px 12px;border-radius:6px;overflow-x:auto;font-size:13px}
+pre code{background:none;padding:0}
+a{color:var(--accent)}
+.action{border:2px solid var(--accent);border-radius:8px;padding:13px 16px;margin:14px 0}
+.action .lbl{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);display:block;margin-bottom:3px}
+@media print{header.top{position:static;border-bottom:none}nav.rail,.tools{display:none}details{break-inside:avoid}details>summary{background:#fff}}
+</style>
+<style>
+h3{font-size:16px;margin:18px 0 6px} h4{margin:0 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.callout{border:1px solid var(--line);border-left:4px solid var(--accent);background:var(--sum);border-radius:0 8px 8px 0;padding:12px 16px;margin:12px 0}
+.callout.warn{border-left-color:var(--warn);background:var(--warnbg)}
+.callout.warn h4{color:var(--warn)}
+.callout p:last-child{margin-bottom:0}
+blockquote{margin:12px 0;padding:4px 16px;border-left:3px solid var(--line);color:var(--muted)}
+del{color:#8a8a8e}
+.meta{font-size:12.5px;color:var(--muted)}
+.overview{margin-top:6px}
+</style>
+<style>
+/* section titles stick under the header while you are inside the section,
+   so the collapse arrow is always one click away (owner, 28 Nov 2026) */
+details{overflow:visible}
+details>summary{position:sticky;top:var(--hdr);z-index:10;border-radius:7px}
+details[open]>summary{border-radius:7px 7px 0 0;box-shadow:0 1px 0 var(--line)}
+details>summary:hover{background:#eceef2}
+</style>
+
+</head><body>
+
+<header class="top" id="pagetop">
+  <div class="hrow">
+    <h1 class="doctitle">What this Kaleido actually reports, and where the fork drifted from it</h1>
+    <span class="stamp">Opened 06 Aug 2026 · fork-only, never part of an upstream PR</span>
+    <span class="tools">
+      <a class="back" href="index.html">← Specs index</a>
+      <button type="button" data-all="open">Expand all</button>
+      <button type="button" data-all="close">Collapse all</button>
+    </span>
+  </div>
+  <nav class="rail" aria-label="Sections">
+    <a href="#overview">Overview</a>
+    <a href="#the-measurement">The measurement</a>
+    <a href="#finding-1-the-temperature-unit-is-write-">Finding 1</a>
+    <a href="#finding-2-sid-is-always-0-so-the-event-f">Finding 2</a>
+    <a href="#finding-3-no-sn-no-hs">Finding 3</a>
+    <a href="#finding-4-the-cp210x-wedge-and-the-only-">Finding 4</a>
+    <a href="#finding-5-an-adaptation-already-exists-a">Finding 5</a>
+    <a href="#finding-6-upstream-has-been-fixing-this-">Finding 6</a>
+    <a href="#finding-7-the-cap-burner-flag-duplicates">Finding 7 (superseded)</a>
+    <a href="#what-is-verified-and-what-is-not">What is verified and what…</a>
+  </nav>
+</header>
+
 <div class="wrap">
 
-<p><a href="index.html">← Specs index</a></p>
-
-<h1>What this Kaleido actually reports, and where the fork drifted from it</h1>
-
+<section class="overview" id="overview">
 <p class="lede">Seven findings. Four are protocol facts measured against the real machine on Aug 6, 2026 rather than read out of the driver; three came from merging 433 upstream commits and finding that the fork had drifted — including a Kaleido RoR bug upstream fixed twice while this fork sat still.</p>
-
 <div class="callout">
 <h4>Shipped Aug 6, 2026 — Findings 2, 3 and 4</h4>
 <p>The three items that needed neither the owner at the roaster nor a contended file are built. All in <code>kaleido.py</code> and <code>devices.py</code>; nothing here touches <code>designer.py</code>, <code>main.py</code> or <code>pid_dialogs.py</code>.</p>
 <ul>
-  <li><strong>Finding 4 — the CP210x wedge.</strong> New <code>diagnose_serial_error()</code> in <code>kaleido.py</code> turns an opaque failure into a remediation line, and <code>serial_connect</code> logs it once per cause rather than on every retry of its forever-reconnect loop. EINVAL now says <em>unplug the cable</em> and explicitly says it is <em>not</em> a baud rate or port setting — which is where the generic message sent us for an hour. Also covers ENOENT (no such port), EBUSY (another process owns it) and EACCES.</li>
-  <li><strong>Finding 3 — the <code>connected (None)</code> log.</strong> Both transports now log <em>"no serial number reported"</em> when the machine omits <code>SN</code>. The serial path did not log <code>SN</code> at all; it now matches the WebSocket path.</li>
-  <li><strong>Finding 2 — the event flags.</strong> The checkbox tooltip in <code>devices.py</code> now says the flag only works if the machine reports events in the low 4 bits of its status word, and that many machines do not.</li>
+<li><strong>Finding 4 — the CP210x wedge.</strong> New <code>diagnose_serial_error()</code> in <code>kaleido.py</code> turns an opaque failure into a remediation line, and <code>serial_connect</code> logs it once per cause rather than on every retry of its forever-reconnect loop. EINVAL now says <em>unplug the cable</em> and explicitly says it is <em>not</em> a baud rate or port setting — which is where the generic message sent us for an hour. Also covers ENOENT (no such port), EBUSY (another process owns it) and EACCES.</li>
+<li><strong>Finding 3 — the <code>connected (None)</code> log.</strong> Both transports now log <em>"no serial number reported"</em> when the machine omits <code>SN</code>. The serial path did not log <code>SN</code> at all; it now matches the WebSocket path.</li>
+<li><strong>Finding 2 — the event flags.</strong> The checkbox tooltip in <code>devices.py</code> now says the flag only works if the machine reports events in the low 4 bits of its status word, and that many machines do not.</li>
 </ul>
 <p><strong>12 new unit tests</strong> (<code>test_kaleido_diagnostics.py</code>), 19 passing with the existing Kaleido suite. They pin the awkward part: <code>termios.error</code> carries <code>(errno, msg)</code> in <code>args</code> and has no <code>.errno</code> attribute, so both shapes must be recognised, as must a pyserial wrapper that only has the text.</p>
 <p><strong>Not verified:</strong> no wedged adapter was available to reproduce EINVAL through Artisan's own connect path — the classifier is unit-tested against constructed exceptions, not a live failure. The next real wedge is the test.</p>
 <p><strong>Incidental finding:</strong> <code>pytest</code> cannot even collect while an ArtisanViewer is running — importing <code>artisanlib.main</code> reaches <code>sys.exit(0)</code> at <code>main.py:259</code> and pytest reports only <em>"mainloop: caught unexpected SystemExit!"</em>. Close every Artisan instance before running the suite. <strong>Refined Aug 6, 2026:</strong> the guard has two failure modes, and the quieter one is worse — a running <em>Viewer</em> exits the import outright, but a running main Artisan instead sets <code>artisanviewerMode = True</code> and lets the suite run against a module that believes it is the viewer. That one passes, and means less than it looks like. Written up in <code>CLAUDE.md</code>.</p>
 </div>
-
 <div class="callout">
 <h4>Answered by investigation, Aug 6, 2026 — the ET channel is format-filler <em>here</em>, and Finding 5 is fixed</h4>
 <p>The question was whether BT-only mode's generated ET is only there to satisfy the two-channel <code>.alog</code> format, or is read while roasting. Traced rather than guessed:</p>
 <ul>
-  <li><strong>The PID does not read it.</strong> In Follow-background mode the setpoint comes from <code>followCurveNr = self.pidSource</code> (<code>pid_control.py:1691</code>), and for a non-TC4 device <code>1</code> means BT, <code>2</code> means ET (<code>pid_control.py:1258</code>). This install has <code>pidSource</code> unset, so the default <code>1</code> — <strong>BT</strong> — via <code>backgroundSmoothedBTat</code>. Follow mode is live: <code>svMode = 2</code>.</li>
-  <li><strong>The only other functional reader is not enabled.</strong> Background ET feeds <code>CM_ETBT</code>, the Curve Match device (id 186, <code>comm.py:574</code>), which computes ET/BT deviation statistics. Configured extra devices are <code>[141, 139, 140]</code> — Kaleido Heater/Fan, SV/AT, Drum/AH. 186 is absent.</li>
-  <li><strong>Everything else that touches <code>temp1B</code> is display</strong> — the background table in <code>background.py</code> and curve drawing in <code>canvas.py</code>.</li>
+<li><strong>The PID does not read it.</strong> In Follow-background mode the setpoint comes from <code>followCurveNr = self.pidSource</code> (<code>pid_control.py:1691</code>), and for a non-TC4 device <code>1</code> means BT, <code>2</code> means ET (<code>pid_control.py:1258</code>). This install has <code>pidSource</code> unset, so the default <code>1</code> — <strong>BT</strong> — via <code>backgroundSmoothedBTat</code>. Follow mode is live: <code>svMode = 2</code>.</li>
+<li><strong>The only other functional reader is not enabled.</strong> Background ET feeds <code>CM_ETBT</code>, the Curve Match device (id 186, <code>comm.py:574</code>), which computes ET/BT deviation statistics. Configured extra devices are <code>[141, 139, 140]</code> — Kaleido Heater/Fan, SV/AT, Drum/AH. 186 is absent.</li>
+<li><strong>Everything else that touches <code>temp1B</code> is display</strong> — the background table in <code>background.py</code> and curve drawing in <code>canvas.py</code>.</li>
 </ul>
 <p>So the <code>-50</code> constant was never driving the roast, and the alarming version of this finding is retired. <strong>What was actually wrong was the labelling</strong>, and that is now fixed: the standalone designer reads <code>Mode</code> from Artisan's own settings and speaks that unit throughout — table headers, y-axis, the temperature-trigger placeholder, and the factory landmark defaults, which are written in Celsius and converted so they keep meaning the same roast (CHARGE 80 °C → 176 °F, DROP 210 °C → 410 °F). The offset converts as an <em>interval</em>: −50 °C → −90 °F, not −58.</p>
 <p>Two things worth keeping in view:</p>
 <ul>
-  <li><strong>This is configuration-dependent, not a property of Artisan.</strong> Set <code>pidSource</code> to 2 (ET) while Follow mode is on and the synthetic ET curve becomes the setpoint driving the burner. A comment at <code>designer.py</code>'s <code>et_offset</code> says so.</li>
-  <li><strong>Saved designer defaults carry no unit.</strong> <code>load_defaults</code> returns stored numbers as-is, so switching Artisan between C and F after clicking "Save as Default" will surface them unconverted. Not fixed — converting stored values on a guess would corrupt them. There are currently no saved defaults, so nothing is affected today.</li>
+<li><strong>This is configuration-dependent, not a property of Artisan.</strong> Set <code>pidSource</code> to 2 (ET) while Follow mode is on and the synthetic ET curve becomes the setpoint driving the burner. A comment at <code>designer.py</code>'s <code>et_offset</code> says so.</li>
+<li><strong>Saved designer defaults carry no unit.</strong> <code>load_defaults</code> returns stored numbers as-is, so switching Artisan between C and F after clicking "Save as Default" will surface them unconverted. Not fixed — converting stored values on a guess would corrupt them. There are currently no saved defaults, so nothing is affected today.</li>
 </ul>
 <p><strong>Deliberately not changed:</strong> the default landmark <em>values</em>. Converting them is mechanical; replacing them with bay-nut numbers is a preference, and that decision belongs to <a href="designer-window.html">designer-window</a>. Note the converted defaults (DROP 410 °F) sit well above this roastery's actual practice — the roast log records 341–362 °F.</p>
 <p><strong>18 new unit tests</strong> (<code>test_designer_units.py</code>) pin the interval-vs-absolute distinction, since converting an offset with the absolute formula gives −58 and looks plausible.</p>
 </div>
-
-<h2>The measurement</h2>
-
+</section>
+<h2 class="part">Detail</h2>
+<details id="the-measurement" open><summary>The measurement</summary>
+<div class="secbody">
 <p>Taken with Artisan closed, holding <code>/dev/cu.usbserial-0001</code> directly at 57600 baud. Re-derive with <code>~/Documents/artisan-mcp/doctor</code>, or by hand:</p>
-
 <pre><code>{[PI]}       -&gt; '{0}'
 {[TU]}       -&gt; '{0}'
 {[SN]}       -&gt; '{0}'
 {[RD A0]}    -&gt; '{0,BT:71.2,ET:72.1,AT:71.2,HP:0,FC:0,RC:0,AH:0,TS:32.0}'
 </code></pre>
-
 <p>Machine config, from <code>~/Library/Preferences/org.artisan-scope.Artisan.plist</code>: device 138 (Kaleido BT/ET), <code>kaleidoSerial = True</code>, <code>SerialPort.comport = /dev/cu.usbserial-0001</code>, <code>SerialPort.baudrate = 57600</code>, <code>Mode = 'F'</code>. Adapter is a Silicon Labs CP210x (VID <code>0x10c4</code>). Batch size shown in the UI: 100 g.</p>
-
-<h2>Finding 1 — the temperature unit is write-only</h2>
-
+</div></details>
+<details id="finding-1-the-temperature-unit-is-write-" open><summary>Finding 1 — the temperature unit is write-only</summary>
+<div class="secbody">
 <p><code>{[TU]}</code> as a bare read returns a bare status frame. The machine accepts <code>{[TU F]}</code> as a set and never reports the unit back.</p>
-
 <p><strong>Artisan is unaffected</strong>, and this is worth stating clearly so nobody "fixes" it: Artisan sends <code>TU</code> from <code>qmc.mode</code> during <code>ws_initialize</code> / <code>serial_initialize</code> and never reads it. It already knows the answer; it is the one telling the machine.</p>
-
 <p>The exposure is entirely outside Artisan. Any process reading this machine's frames without having sent <code>TU</code> itself sees <code>71.2</code> with no unit attached — and a Celsius safety ceiling checked against a Fahrenheit number is a live hazard: 480 °F reads as 480 "°C" (harmlessly conservative), but the reverse mapping is not. The external bridge now fails closed on this (refuses to <em>add</em> heat while the unit is unknown; reducing heat and emergency stop stay available). <strong>An in-app MCP does not need that branch at all</strong> — <code>aw.qmc.mode</code> is authoritative. See <a href="mcp-server.html">mcp-server</a> Phase B.</p>
-
 <p><em>No change to Artisan proposed.</em> This finding exists to stop the fail-closed branch being ported in as cargo, and to stop anyone adding a <code>TU</code> read.</p>
-
-<h2>Finding 2 — <code>sid</code> is always 0, so the event flags are inert here</h2>
-
+</div></details>
+<details id="finding-2-sid-is-always-0-so-the-event-f" open><summary>Finding 2 — <code>sid</code> is always 0, so the event flags are inert here</summary>
+<div class="secbody">
 <p>Artisan reads roast events out of the low 4 bits of <code>sid</code> (<code>event_flag = _sid &amp; 15</code> in <code>comm.py</code>'s <code>Kaleido_BTET</code>): 1 CHARGE, 3 DRY END, 4 FCs, 5 FCe, 6 SCs, 7 SCe, 8 DROP. This machine has returned <code>sid=0</code> on every frame observed, so <code>_sid &amp; 15 == 0</code> and no flag ever fires.</p>
-
 <p>Consequence, both halves worth knowing:</p>
 <ul>
-  <li><strong>Enabling the Kaleido event flags on this machine does nothing.</strong> All seven default to <code>False</code> (<code>main.py:1822</code>). Turning them on will not make CHARGE auto-mark, and time spent debugging that is wasted.</li>
-  <li><strong>Equally, this machine cannot produce a false CHARGE.</strong> The upstream comment on that code says it plainly — <em>"it remains unclear what those machines exactly report and when"</em> — and a machine reporting a constant <code>sid=1</code> would read as a permanent CHARGE. Ours reports 0. That risk does not apply here.</li>
+<li><strong>Enabling the Kaleido event flags on this machine does nothing.</strong> All seven default to <code>False</code> (<code>main.py:1822</code>). Turning them on will not make CHARGE auto-mark, and time spent debugging that is wasted.</li>
+<li><strong>Equally, this machine cannot produce a false CHARGE.</strong> The upstream comment on that code says it plainly — <em>"it remains unclear what those machines exactly report and when"</em> — and a machine reporting a constant <code>sid=1</code> would read as a permanent CHARGE. Ours reports 0. That risk does not apply here.</li>
 </ul>
-
 <p>This was worth measuring precisely because the same trap bit the external bridge's simulator, which used <code>sid=1</code> as its idle status and consequently announced a CHARGE on every poll.</p>
-
 <p><em>Proposed change:</em> a tooltip on the event-flag group in <code>devices.py</code> saying the flags depend on the machine reporting a non-zero low nibble, and that many do not. Cheap, honest, no state. See the decision against greying them out dynamically.</p>
-
-<h2>Finding 3 — no <code>SN</code>, no <code>HS</code></h2>
-
+</div></details>
+<details id="finding-3-no-sn-no-hs" open><summary>Finding 3 — no <code>SN</code>, no <code>HS</code></summary>
+<div class="secbody">
 <p><code>{[SN]}</code> returns a bare frame, and <code>HS</code> never appears in an <code>RD A0</code> response. Both are declared in the <code>State</code> TypedDict, and <code>get_state</code> returns <code>None</code> for <code>SN</code> and <code>-1</code> for <code>HS</code> when unset, so <strong>nothing crashes</strong> — the type assertions in <code>getBTET</code> / <code>getSVAT</code> / <code>getDrumAH</code> / <code>getHeaterFan</code> only cover <code>BT ET TS AT RC AH HP FC</code>, all of which this machine does report.</p>
-
 <p>Two consequences:</p>
 <ul>
-  <li><code>kaleido.py:311</code> logs <code>connected (None)</code> at connect. Cosmetic, but it reads like a failure in a log you are scanning during a bad roast. Proposed: log <code>connected (no serial number reported)</code> when <code>SN</code> is absent.</li>
-  <li><strong>There is no "is the burner actually firing" signal on this machine.</strong> <code>HS</code> is one of the two targets (<code>{'CS','HS'}</code> at <code>main.py:9487</code>) whose IO-command buttons update their state from the machine's response — on this roaster such a button would never light. Heater state must be inferred from <code>HP &gt; 0</code>, which is a <em>commanded</em> value, not a confirmation. Anything that claims to verify the heater is off — including <code>emergency_stop</code> — is reporting an acknowledged command, not an observed state. Say so wherever it is surfaced.</li>
+<li><code>kaleido.py:311</code> logs <code>connected (None)</code> at connect. Cosmetic, but it reads like a failure in a log you are scanning during a bad roast. Proposed: log <code>connected (no serial number reported)</code> when <code>SN</code> is absent.</li>
+<li><strong>There is no "is the burner actually firing" signal on this machine.</strong> <code>HS</code> is one of the two targets (<code>{'CS','HS'}</code> at <code>main.py:9487</code>) whose IO-command buttons update their state from the machine's response — on this roaster such a button would never light. Heater state must be inferred from <code>HP &gt; 0</code>, which is a <em>commanded</em> value, not a confirmation. Anything that claims to verify the heater is off — including <code>emergency_stop</code> — is reporting an acknowledged command, not an observed state. Say so wherever it is surfaced.</li>
 </ul>
-
-<h2>Finding 4 — the CP210x wedge, and the only bug here worth upstreaming</h2>
-
+</div></details>
+<details id="finding-4-the-cp210x-wedge-and-the-only-" open><summary>Finding 4 — the CP210x wedge, and the only bug here worth upstreaming</summary>
+<div class="secbody">
 <p>Observed live on Aug 6, 2026. The adapter entered a state where the port opened and <code>tcgetattr</code> succeeded, but <strong>every</strong> <code>tcsetattr</code> failed with <code>EINVAL (22)</code> — including writing back byte-identical attributes.</p>
-
 <p>What makes this diagnosable rather than mysterious is that it is not a Python or pyserial fault. The OS cannot configure the port either:</p>
-
 <pre><code>$ stty -f /dev/cu.usbserial-0001 57600
 stty: tcsetattr: Invalid argument
 </code></pre>
-
 <p>Ruled out at the time: pyserial parameters (every combination including bare defaults failed), the <code>/dev/tty.</code> node, sandboxing, port ownership (nothing held it), USB enumeration (present, VID <code>0x10c4</code>), and driver conflicts (<code>IOSerialBSDClient</code> bound normally, no third-party kexts). <strong>Unplugging and replugging the USB cable cleared it completely</strong> and the machine has been healthy since.</p>
-
 <p><em>Proposed change, and the one with real user value:</em> catch <code>EINVAL</code> specifically on serial open and surface <em>"the USB adapter is not accepting configuration — unplug the cable, wait five seconds and plug it back in"</em> instead of a generic serial failure. This is not Kaleido-specific: any Artisan user on a Silicon Labs adapter (Hottop, TC4, MODBUS serial) can hit it, and the generic message sends them to check baud rates, which is exactly wrong. Reference implementation and the full differential is in <code>~/Documents/artisan-mcp/artisan_mcp/doctor.py</code>.</p>
-
-<h2>Finding 5 — an adaptation already exists, and it assumes Celsius</h2>
-
+</div></details>
+<details id="finding-5-an-adaptation-already-exists-a" open><summary>Finding 5 — an adaptation already exists, and it assumes Celsius</summary>
+<div class="secbody">
 <p class="lede" style="margin-top:0">Written after the first four. This spec originally described a clean slate; it was wrong.</p>
-
 <p><code>origin/main</code> carried 11 commits of 2025 fork work that this branch merged forward on Aug 6, 2026 — including <strong>"Add Bean Temperature Only mode for Kaleido roasters"</strong> (<code>602fcdb2c</code>). That mode already exists in <code>src/artisanlib/designer.py</code>: it hides the ET controls and auto-generates the ET curve from BT, on the reasoning that Kaleido PID is BT-based.</p>
-
 <p>The generation is one line — <code>landmarks[name]['ET'] = data['BT'] + self.et_offset</code>, with <code>self.et_offset = -50.0</code> at <code>designer.py:815</code>. <strong>That constant carries no unit.</strong> The surrounding code assumes Celsius (the y-axis locator at <code>designer.py:1349</code> is commented "Every 50°C"), but this Artisan runs <code>Mode = 'F'</code> and the owner's roast log records end temperatures in Fahrenheit (341–362 °F across 31 roasts).</p>
-
 <p>So a profile designed in Fahrenheit with BT-only mode on gets an ET curve 50 °F below BT, where the design intent reads as 50 °C below BT — about half the gap, and the generated channel is written into the exported <code>.alog</code>.</p>
-
 <p><strong>Confirmed visually Aug 6, 2026</strong>, by launching the designer from source on Python 3.13 (<code>python launch_profile_designer.py</code>). It is not only the constant — <strong>the entire designer is hardcoded to Celsius</strong> and ignores <code>qmc.mode</code>: the landmark table headers read <code>BT (°C)</code> and <code>ET (°C)</code> (<code>designer.py:1560</code>, <code>:1562</code>), and the chart's y-axis is labelled <code>Temperature (°C)</code> (<code>designer.py:1227</code>). The default landmarks it opens with are Celsius values too — CHARGE 80, DRY_END 150, FC_START 190, DROP 210 — which are sane in °C and meaningless in °F. Meanwhile <code>Mode = 'F'</code> in the owner's settings and every roast in the log is in Fahrenheit.</p>
-
 <p>So the mismatch is wider than <code>et_offset</code>: a Fahrenheit roaster typing Fahrenheit numbers into fields labelled °C gets a curve that is internally consistent and mislabelled, and an exported <code>.alog</code> whose unit is whatever the importer assumes. The <code>-50</code> offset is one symptom of a designer that was written in Celsius and never taught about the app's mode.</p>
-
 <p><em>Proposed change:</em> make the offset unit-aware — either scale it by the active mode, or label the input field with the unit and store what the user typed. <strong>Not yet established</strong> which is right, because it is not established what the ET channel is <em>for</em> here: if it exists only to satisfy the two-channel <code>.alog</code> format, the offset barely matters and a label is enough; if it is used as a reference curve while roasting, it matters a lot. Answer that before changing the number.</p>
-
-<h2>Finding 6 — upstream has been fixing this machine's driver, and the fork was missing all of it</h2>
-
+</div></details>
+<details id="finding-6-upstream-has-been-fixing-this-" open><summary>Finding 6 — upstream has been fixing this machine's driver, and the fork was missing all of it</summary>
+<div class="secbody">
 <p>Derived Aug 6, 2026 with <code>git log --oneline $(git merge-base upstream/master 286742ffc)..upstream/master -- src/artisanlib/kaleido.py</code> — <strong>13 commits</strong>, none of which the 2025 fork had. The ones that matter to this roastery:</p>
-
 <table>
-  <tr><th>Commit</th><th>What it changed</th></tr>
-  <tr><td><code>f0ec346b4</code>, <code>76250b819</code></td><td><strong>"fix Kaleido RoR"</strong> — twice, the second with test cases. Rate of rise is the number a roaster steers by, and it was wrong on this driver before these landed. This alone justifies the merge.</td></tr>
-  <tr><td><code>ba9925882</code></td><td>Fixes event types on Kaleido import.</td></tr>
-  <tr><td><code>cdaaef96f</code>, <code>2c32f9fa1</code>, <code>efc400da0</code></td><td>A Kaleido CSV importer with test data, device-assignment alignment, and a UTF-8 decode fix.</td></tr>
-  <tr><td><code>c90e3b406</code></td><td>"100% Step set to 100 by default in Kaleido setups."</td></tr>
+<tr><th>Commit</th><th>What it changed</th></tr>
+<tr><td><code>f0ec346b4</code>, <code>76250b819</code></td><td><strong>"fix Kaleido RoR"</strong> — twice, the second with test cases. Rate of rise is the number a roaster steers by, and it was wrong on this driver before these landed. This alone justifies the merge.</td></tr>
+<tr><td><code>ba9925882</code></td><td>Fixes event types on Kaleido import.</td></tr>
+<tr><td><code>cdaaef96f</code>, <code>2c32f9fa1</code>, <code>efc400da0</code></td><td>A Kaleido CSV importer with test data, device-assignment alignment, and a UTF-8 decode fix.</td></tr>
+<tr><td><code>c90e3b406</code></td><td>"100% Step set to 100 by default in Kaleido setups."</td></tr>
 </table>
-
 <p>The lesson for this fork is the one in <code>CLAUDE.md</code>: <strong>pull upstream before starting a phase.</strong> Sitting 433 commits behind did not just mean missing features — it meant running a knowingly-broken RoR on the machine the fork exists to serve.</p>
-
-<h2><del>Finding 7 — the cap-burner flag duplicates a control upstream already had</del> ✅ Removed Aug 6, 2026</h2>
-
+</div></details>
+<details id="finding-7-the-cap-burner-flag-duplicates" open><summary><del>Finding 7 — the cap-burner flag duplicates a control upstream already had</del> ✅ Removed Aug 6, 2026</summary>
+<div class="secbody">
 <div class="callout">
 <h4>Decided and done — owner answered "delete the cap burner checkbox", Aug 6, 2026</h4>
 <p><code>capBurnerOutputFlag</code>, both copies of <code>capBurnerOutputSlot</code> and their orphaned <code>@pyqtSlot</code> decorators are gone. Use upstream's <strong>Max</strong> spin box in the duty-clamp group (Config ▸ PID ▸ Duty, <code>pid_dialogs.py:554</code>) — it does the same job at any value, not only 80%.</p>
 <p><strong>Removing it turned up collateral damage.</strong> The 2025 fork's diff to <code>pid_dialogs.py</code> was not only the checkbox — it also silently carried three unrelated changes, none of them a feature:</p>
 <ul>
-  <li>deleted <code>setFocusPolicy(Qt.FocusPolicy.NoFocus)</code> from both Ramp/Soak "Load from profile" and "Load from background" checkboxes</li>
-  <li>deleted a commented-out slider line in <code>PXG4pidDlgControl</code></li>
-  <li><strong>changed <code>C2Widget.setLayout(svlayout)</code> to <code>tab2Layout</code></strong> in <code>PXRpidDlgControl</code> — the wrong layout on the SV tab, which is a real bug rather than a cosmetic drift</li>
+<li>deleted <code>setFocusPolicy(Qt.FocusPolicy.NoFocus)</code> from both Ramp/Soak "Load from profile" and "Load from background" checkboxes</li>
+<li>deleted a commented-out slider line in <code>PXG4pidDlgControl</code></li>
+<li><strong>changed <code>C2Widget.setLayout(svlayout)</code> to <code>tab2Layout</code></strong> in <code>PXRpidDlgControl</code> — the wrong layout on the SV tab, which is a real bug rather than a cosmetic drift</li>
 </ul>
 <p>All three are restored. <code>src/artisanlib/pid_dialogs.py</code> is now <strong>byte-identical to <code>upstream/master</code></strong>, which is the strongest possible statement that nothing of the fork's remains in it. Verify with <code>git diff --quiet upstream/master -- src/artisanlib/pid_dialogs.py</code>.</p>
 <p>The general lesson, worth carrying into the MCP work: this fork's diffs contain edits nobody intended. When a fork feature is removed, diff the <em>whole file</em> against upstream rather than just deleting the feature's own lines.</p>
 </div>
-
 <p>The original finding, kept because the reasoning is what justified the removal:</p>
-
-
 <p>The 2025 fork added <code>capBurnerOutputFlag</code> to <code>pid_dialogs.py</code>: a checkbox labelled "Cap Burner Output at 80%" whose slot sets <code>pidcontrol.dutyMax = 80</code>.</p>
-
 <p>Upstream already ships that control. <code>pid_dialogs.py:554</code> defines a <code>dutyMax</code> spin box with range −100…100 and step 10, in a Max/Min duty-clamp group next to <code>dutyMin</code>. The fork's checkbox is a hardcoded preset for one value of it.</p>
-
 <p>It is also subtly wrong as written. Its checked state comes from <code>self.aw.pidcontrol.dutyMax == 80</code>, evaluated once at dialog construction — so setting the spin box to 75 leaves the checkbox unchecked while the burner is still capped, and two controls disagree about the same underlying value. Two widgets writing one setting, one of them with a hardcoded constant, is a bug waiting for the day the cap is wanted at 70.</p>
-
 <p>It survived the merge unchanged because deleting a fork feature is the owner's call, not a merge conflict resolution. See the decision.</p>
-
 <p>Worth knowing while deciding: the PID subsystem around it is <strong>not the one that was forked</strong> — 24 commits hit <code>pid_dialogs.py</code>, adding 2DOF PID (beta/gamma), gain scheduling, a derivative filter and limit, an output filter, bump-less MANUAL↔AUTO transfer and SV FIR filtering. Any remembered PID behaviour from 2025 should be re-checked rather than trusted.</p>
-
-<h2>What is verified and what is not</h2>
-
+</div></details>
+<details id="what-is-verified-and-what-is-not"><summary>What is verified and what is not</summary>
+<div class="secbody">
 <ul>
-  <li><strong>Verified Aug 6, 2026, against this physical machine:</strong> all four <code>{[…]}</code> exchanges above, the <code>stty</code> failure and its resolution by replug, and that Artisan 4.2.0 connects and reads BT/ET over serial (observed 71.6 / 72.9 °F in the UI, 71.2 / 72.1 through the bridge minutes apart).</li>
-  <li><strong>Read from source, not observed:</strong> every claim about what Artisan <em>does</em> with these values — the <code>sid &amp; 15</code> decode, the type assertions, the <code>{'CS','HS'}</code> button path, the event-flag defaults. Line numbers are against <code>784effc8</code>.</li>
-  <li><strong>Not verified — no write has ever been sent to this machine.</strong> Not <code>HP</code>, not <code>FC</code>, not <code>RC</code>, not <code>TS</code>. Whether it acknowledges a write with a single-var frame, how fast, and whether it tolerates a write between Artisan's polls are all <em>unmeasured</em>. The first write should be a fan or drum command on a cold empty machine, watched.</li>
-  <li><strong>Unexplained:</strong> <code>TS:32.0</code>. 32 °F is 0 °C, which smells like an unset setpoint rather than a real target, but nothing confirms that. Do not build PID behaviour on an assumption about this value.</li>
-  <li><strong>Unknown:</strong> the Kaleido model. The UI says 100 g; earlier in the same session it said 1 kg, so the batch size is a user field and not a machine identity. With no <code>SN</code>, the machine cannot be identified over the wire at all.</li>
+<li><strong>Verified Aug 6, 2026, against this physical machine:</strong> all four <code>{[…]}</code> exchanges above, the <code>stty</code> failure and its resolution by replug, and that Artisan 4.2.0 connects and reads BT/ET over serial (observed 71.6 / 72.9 °F in the UI, 71.2 / 72.1 through the bridge minutes apart).</li>
+<li><strong>Read from source, not observed:</strong> every claim about what Artisan <em>does</em> with these values — the <code>sid &amp; 15</code> decode, the type assertions, the <code>{'CS','HS'}</code> button path, the event-flag defaults. Line numbers are against <code>784effc8</code>.</li>
+<li><strong>Not verified — no write has ever been sent to this machine.</strong> Not <code>HP</code>, not <code>FC</code>, not <code>RC</code>, not <code>TS</code>. Whether it acknowledges a write with a single-var frame, how fast, and whether it tolerates a write between Artisan's polls are all <em>unmeasured</em>. The first write should be a fan or drum command on a cold empty machine, watched.</li>
+<li><strong>Unexplained:</strong> <code>TS:32.0</code>. 32 °F is 0 °C, which smells like an unset setpoint rather than a real target, but nothing confirms that. Do not build PID behaviour on an assumption about this value.</li>
+<li><strong>Unknown:</strong> the Kaleido model. The UI says 100 g; earlier in the same session it said 1 kg, so the batch size is a user field and not a machine identity. With no <code>SN</code>, the machine cannot be identified over the wire at all.</li>
 </ul>
+</div></details>
 
 </div>
-</body>
-</html>
+
+<script>
+(function(){
+  var header = document.getElementById('pagetop');
+  var rail   = header.querySelector('nav.rail');
+  var links  = Array.prototype.slice.call(rail.querySelectorAll('a'));
+  function measure(){ document.documentElement.style.setProperty('--hdr', header.offsetHeight + 'px'); }
+  measure();
+  if (window.ResizeObserver) new ResizeObserver(measure).observe(header); else window.addEventListener('resize', measure);
+  function reveal(el){ var d = el; while (d) { if (d.tagName === 'DETAILS') d.open = true; d = d.parentElement; } if (el.tagName === 'DETAILS') el.open = true; }
+  function goTo(id, push){
+    var el = document.getElementById(id); if (!el) return;
+    reveal(el); measure(); el.scrollIntoView({behavior:'smooth', block:'start'});
+    if (push && history.replaceState) history.replaceState(null, '', '#' + id);
+    setActive(id);
+  }
+  links.forEach(function(a){ a.addEventListener('click', function(e){ e.preventDefault(); goTo(a.getAttribute('href').slice(1), true); }); });
+  function setActive(id){ links.forEach(function(a){ a.classList.toggle('active', a.getAttribute('href') === '#' + id); }); }
+  header.querySelectorAll('button[data-all]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var open = b.getAttribute('data-all') === 'open';
+      document.querySelectorAll('details').forEach(function(d){ d.open = open; });
+      measure();
+    });
+  });
+  window.addEventListener('scroll', function(){ header.classList.toggle('scrolled', window.scrollY > 40); }, {passive:true});
+  var targets = links.map(function(a){ return document.getElementById(a.getAttribute('href').slice(1)); }).filter(Boolean);
+  function onScroll(){
+    var line = header.offsetHeight + 24, best = null, bestTop = -Infinity;
+    targets.forEach(function(el){ var t = el.getBoundingClientRect().top; if (t <= line && t > bestTop) { bestTop = t; best = el; } });
+    if (!best && targets.length) best = targets[0];
+    if (best) setActive(best.id);
+  }
+  window.addEventListener('scroll', onScroll, {passive:true}); onScroll();
+  function fromHash(){ if (location.hash.length > 1) goTo(location.hash.slice(1), false); }
+  fromHash(); window.addEventListener('hashchange', fromHash);
+})();
+</script>
+<script>
+/* collapsing a section from its stuck title leaves you below where it ended;
+   bring its title back into view. Not on Expand/Collapse all. */
+(function(){
+  var bulkUntil = 0;
+  document.querySelectorAll('button[data-all]').forEach(function(b){
+    b.addEventListener('click', function(){ bulkUntil = Date.now() + 400; }, true);
+  });
+  document.querySelectorAll('details').forEach(function(d){
+    d.addEventListener('toggle', function(){
+      if (d.open || Date.now() < bulkUntil) return;
+      var hdr = document.getElementById('pagetop').offsetHeight;
+      if (d.getBoundingClientRect().top < hdr) d.scrollIntoView({block:'start'});
+    });
+  });
+})();
+</script>
+
+</body></html>

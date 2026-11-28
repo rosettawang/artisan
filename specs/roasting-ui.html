@@ -1,51 +1,138 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>A roasting UI with only the buttons this roast needs</title>
-  <meta name="spec-status" content="open" />
-  <meta name="spec-blocker" content="Aug 7, 2026 — the palette is built and validated through Artisan own loadPalettes, and the click evidence answered the design question (burner 96.5% of 15,310 presses, Damper zero). What remains needs Artisan CLOSED: import minimal-roasting.apal, press its buttons including the untested moveBackground button action, and drop Damper from the event types. All configuration, no code." />
-  <meta name="spec-touches" content="src/artisanlib/main.py" />
-  <link rel="stylesheet" href="spec.css" />
-</head>
-<body>
-<div class="internal">Internal planning dashboard — <b>fork-only, never part of an upstream PR</b></div>
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A roasting UI with only the buttons this roast needs</title>
+<meta content="open" name="spec-status"/>
+<meta content="Aug 7, 2026 — the palette is built and validated through Artisan own loadPalettes, and the click evidence answered the design question (burner 96.5% of 15,310 presses, Damper zero). What remains needs Artisan CLOSED: import minimal-roasting.apal, press its buttons including the untested moveBackground button action, and drop Damper from the event types. All configuration, no code." name="spec-blocker"/>
+<meta content="src/artisanlib/main.py" name="spec-touches"/>
+<style>
+:root{
+  --fg:#1a1a1a;--muted:#666;--line:#e2e2e2;--accent:#2b6cb0;--bg:#fff;--sum:#f5f6f8;
+  --warn:#b45309;--warnbg:#fffbeb;--ok:#15803d;--okbg:#f0fdf4;--stop:#b91c1c;--stopbg:#fef2f2;
+  --hdr:96px;
+}
+*{box-sizing:border-box}
+body{font:16px/1.55 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);margin:0}
+.wrap{max-width:940px;margin:0 auto;padding:0 22px 90px}
+header.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:14px 22px 0}
+header.top .hrow{max-width:896px;margin:0 auto;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1.doctitle{font-size:22px;margin:0;line-height:1.25}
+.stamp{font-size:12px;color:var(--muted);white-space:nowrap}
+.tools{margin-left:auto;display:flex;gap:6px;align-items:baseline}
+.tools button,.tools a.back{font:inherit;font-size:12px;border:1px solid var(--line);background:#fafafa;border-radius:6px;padding:4px 9px;cursor:pointer;color:var(--fg);text-decoration:none}
+.tools button:hover,.tools a.back:hover{background:#eef2f9;border-color:var(--accent)}
+nav.rail{max-width:896px;margin:0 auto;display:flex;gap:2px 14px;flex-wrap:wrap;padding:10px 0 9px;font-size:13px;overflow-x:auto}
+nav.rail a{color:var(--muted);text-decoration:none;white-space:nowrap;padding:2px 0;border-bottom:2px solid transparent}
+nav.rail a:hover{color:var(--accent)}
+nav.rail a.active{color:var(--accent);font-weight:600;border-bottom-color:var(--accent)}
+header.top.scrolled h1.doctitle{font-size:16px}
+header.top.scrolled{padding-top:9px}
+[id]{scroll-margin-top:calc(var(--hdr) + 10px)}
+.intro{color:var(--muted);font-size:14.5px;margin:20px 0 4px}
+.intro p{margin:0}
+.internal{font-size:12px;color:var(--muted);margin-top:12px}
+.rec{border:1px solid var(--line);border-left:4px solid var(--accent);background:var(--sum);border-radius:0 8px 8px 0;padding:14px 16px;margin:18px 0 6px}
+.rec .verdict{font-weight:700;font-size:17px;margin:0 0 4px}
+.rec.go{border-left-color:var(--ok);background:var(--okbg)}
+.rec p{margin:4px 0 0}
+h2.part{font-size:19px;border-top:2px solid var(--line);padding-top:16px;margin:34px 0 10px}
+details{border:1px solid var(--line);border-radius:8px;margin:8px 0;overflow:hidden}
+summary{cursor:pointer;padding:11px 14px;background:var(--sum);font-weight:600;list-style:none;font-size:15px}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"\25B8";display:inline-block;width:1em;color:var(--accent);transition:transform .15s}
+details[open]>summary::before{transform:rotate(90deg)}
+details[open]>summary{border-bottom:1px solid var(--line)}
+.secbody{padding:2px 16px 10px}
+.flag{background:var(--warnbg);border-left:3px solid var(--warn);padding:9px 13px;margin:10px 0;font-size:14.5px;border-radius:0 6px 6px 0}
+.stopflag{background:var(--stopbg);border-left:3px solid var(--stop);padding:9px 13px;margin:10px 0;font-size:14.5px;border-radius:0 6px 6px 0}
+.verified{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 6px;white-space:nowrap}
+.unverified{font-size:12px;color:var(--warn);border:1px solid var(--warn);border-radius:4px;padding:1px 6px;white-space:nowrap}
+.tablewrap{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:var(--sum)}
+code{background:#f0f1f3;padding:1px 5px;border-radius:4px;font-size:13px}
+pre{background:#f0f1f3;padding:10px 12px;border-radius:6px;overflow-x:auto;font-size:13px}
+pre code{background:none;padding:0}
+a{color:var(--accent)}
+.action{border:2px solid var(--accent);border-radius:8px;padding:13px 16px;margin:14px 0}
+.action .lbl{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);display:block;margin-bottom:3px}
+@media print{header.top{position:static;border-bottom:none}nav.rail,.tools{display:none}details{break-inside:avoid}details>summary{background:#fff}}
+</style>
+<style>
+h3{font-size:16px;margin:18px 0 6px} h4{margin:0 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.callout{border:1px solid var(--line);border-left:4px solid var(--accent);background:var(--sum);border-radius:0 8px 8px 0;padding:12px 16px;margin:12px 0}
+.callout.warn{border-left-color:var(--warn);background:var(--warnbg)}
+.callout.warn h4{color:var(--warn)}
+.callout p:last-child{margin-bottom:0}
+blockquote{margin:12px 0;padding:4px 16px;border-left:3px solid var(--line);color:var(--muted)}
+del{color:#8a8a8e}
+.meta{font-size:12.5px;color:var(--muted)}
+.overview{margin-top:6px}
+</style>
+<style>
+/* section titles stick under the header while you are inside the section,
+   so the collapse arrow is always one click away (owner, 28 Nov 2026) */
+details{overflow:visible}
+details>summary{position:sticky;top:var(--hdr);z-index:10;border-radius:7px}
+details[open]>summary{border-radius:7px 7px 0 0;box-shadow:0 1px 0 var(--line)}
+details>summary:hover{background:#eceef2}
+</style>
+
+</head><body>
+
+<header class="top" id="pagetop">
+  <div class="hrow">
+    <h1 class="doctitle">A roasting UI with only the buttons this roast needs</h1>
+    <span class="stamp">Opened 07 Aug 2026 · fork-only, never part of an upstream PR</span>
+    <span class="tools">
+      <a class="back" href="index.html">← Specs index</a>
+      <button type="button" data-all="open">Expand all</button>
+      <button type="button" data-all="close">Collapse all</button>
+    </span>
+  </div>
+  <nav class="rail" aria-label="Sections">
+    <a href="#overview">Overview</a>
+    <a href="#most-of-this-already-exists">Most of this already…</a>
+    <a href="#the-one-thing-that-is-actually-missing-i">The one thing that is… (superseded)</a>
+    <a href="#what-the-minimal-set-should-contain">What the minimal set…</a>
+    <a href="#the-unhappy-states">The unhappy states</a>
+    <a href="#order-and-what-it-depends-on">Order</a>
+    <a href="#what-was-verified-and-what-was-not">What was verified</a>
+  </nav>
+</header>
+
 <div class="wrap">
 
-<p><a href="index.html">← Specs index</a></p>
-
+<section class="overview" id="overview">
 <div class="callout">
 <h4>Governing principle, set by the owner Aug 6, 2026</h4>
 <p><em>"You're supposed to build [the interface] off of what buttons I click."</em></p>
 <p>So this spec is not "pick a sensible subset of Artisan's controls". It is: <strong>instrument which controls are actually pressed during real roasts, and derive the interface from that record.</strong> A button palette chosen by reasoning about what a roaster probably needs is a guess; a palette chosen from a month of logged presses is a measurement.</p>
 <p>Two consequences worth stating before any layout is drawn:</p>
 <ul>
-  <li><strong>Instrumentation comes before design.</strong> Log every event-button and slider action with its roast time. Artisan already records event actions into the profile, so much of this may be recoverable from the 46 existing <code>.alog</code> files without writing anything — <em>check that before building a logger.</em></li>
-  <li><strong>The evidence outranks the recommendation.</strong> If the log says a control this spec calls essential is never touched, the log wins.</li>
+<li><strong>Instrumentation comes before design.</strong> Log every event-button and slider action with its roast time. Artisan already records event actions into the profile, so much of this may be recoverable from the 46 existing <code>.alog</code> files without writing anything — <em>check that before building a logger.</em></li>
+<li><strong>The evidence outranks the recommendation.</strong> If the log says a control this spec calls essential is never touched, the log wins.</li>
 </ul>
 <p>This also settles why <a href="control-handover-and-ui.html">the UI_mode question</a> was withdrawn: choosing among Artisan's three built-in menu presets is configuring someone else's design. Building from click evidence is the point of the fork.</p>
 </div>
-
-<h1>A roasting UI with only the buttons this roast needs</h1>
 
 <div class="callout">
 <h4>The click evidence, Aug 6, 2026 — the principle applied, and the logger was unnecessary</h4>
 <p>The governing principle says derive the interface from what is actually pressed, and check the existing profiles before building a logger. <strong>Checked: no logger is needed.</strong> Artisan already writes every event action into the profile — <code>specialevents</code>, <code>specialeventstype</code>, <code>specialeventsvalue</code>. Across <strong>69 recorded roasts: 15,310 presses, median 149 per roast.</strong></p>
 <table>
-  <tr><th>Control</th><th>Presses</th><th>Share</th><th>What it means</th></tr>
-  <tr><td><strong>Burner</strong></td><td>14,777</td><td><strong>96.5%</strong></td><td>The roast is essentially one control operated continuously.</td></tr>
-  <tr><td>Air</td><td>399</td><td>2.6%</td><td>Occasional. Values cluster at 30/40/50/60%.</td></tr>
-  <tr><td>Drum</td><td>112</td><td>0.7%</td><td>Mostly a single value, 40% — set once and left.</td></tr>
-  <tr><td>Damper</td><td><strong>0</strong></td><td>0%</td><td>Configured as an event type and <strong>never once used</strong>.</td></tr>
+<tr><th>Control</th><th>Presses</th><th>Share</th><th>What it means</th></tr>
+<tr><td><strong>Burner</strong></td><td>14,777</td><td><strong>96.5%</strong></td><td>The roast is essentially one control operated continuously.</td></tr>
+<tr><td>Air</td><td>399</td><td>2.6%</td><td>Occasional. Values cluster at 30/40/50/60%.</td></tr>
+<tr><td>Drum</td><td>112</td><td>0.7%</td><td>Mostly a single value, 40% — set once and left.</td></tr>
+<tr><td>Damper</td><td><strong>0</strong></td><td>0%</td><td>Configured as an event type and <strong>never once used</strong>.</td></tr>
 </table>
 <p><strong>How the burner is actually driven</strong>, from 14,719 consecutive changes:</p>
 <table>
-  <tr><th>Step</th><th>Share</th></tr>
-  <tr><td>±5%</td><td>30.9% — the single commonest move</td></tr>
-  <tr><td>±10%</td><td>26.9%</td></tr>
-  <tr><td>fine adjustment (|step| ≤ 10%)</td><td><strong>57.9%</strong></td></tr>
-  <tr><td>jumps (|step| &gt; 10%)</td><td>42.0%</td></tr>
+<tr><th>Step</th><th>Share</th></tr>
+<tr><td>±5%</td><td>30.9% — the single commonest move</td></tr>
+<tr><td>±10%</td><td>26.9%</td></tr>
+<tr><td>fine adjustment (|step| ≤ 10%)</td><td><strong>57.9%</strong></td></tr>
+<tr><td>jumps (|step| &gt; 10%)</td><td>42.0%</td></tr>
 </table>
 <p><strong>Only 53.7% of burner values land on a round 10%.</strong> The other 46.3% sit on 5% boundaries — 45%, 65%, 35% — which <em>the 42-button grid cannot produce</em>, since its buttons are 10% steps. So the grid was never the whole story: something with 5% resolution has been doing most of the work.</p>
 <h4>What this does to the palette already built</h4>
@@ -53,19 +140,17 @@
 <p>The gap is the other 42%: <strong>jumps larger than 10% are frequent, and the minimal palette has no way to make one</strong> except dragging the slider. The earlier claim that "the sliders make the grid redundant" is <em>half right</em> — right for fine work, wrong for jumps. Before adding jump buttons, note the destination values are near-uniform across 0–80% with no favourites (45%×1205, 60%×1184, 35%×1126, 80%×1111 …), so there is no small set of presets to add. That is an argument for the slider, not for eight more buttons — but it should be settled by trying palette 3 for one roast and seeing whether reaching for the slider feels worse than the grid did.</p>
 <p><em>Re-derive with:</em> parse <code>specialeventstype</code>/<code>specialeventsvalue</code> from the profiles, decoding each value as <code>(v−1)×10</code> percent.</p>
 </div>
-
 <p class="lede">Asked for as "a simplified UI more tailored to just the buttons I need, that can be dropped". Almost all of the machinery already exists and is already configured on this install — there are ten switchable button palettes, eight of them empty. It is a configuration job with <strong>no code at all</strong> — including the switch, which already exists as <kbd>⌘</kbd>+number.</p>
-
 <div class="callout">
 <h4>Step 1 built, Aug 6, 2026 — <code>minimal-roasting.apal</code></h4>
 <p>Palette 3, eight buttons, six visible — down from palette 1's forty-two. Delivered as an importable <code>.apal</code> rather than written into the preferences, because Artisan was running and rewrites its settings on quit; a plist edit would have been silently discarded.</p>
 <table>
-  <tr><th>Button</th><th>Command</th><th>Why</th></tr>
-  <tr><td><em>(hidden)</em></td><td><code>button(9,0)</code></td><td>Marked <strong>KEEP!</strong> in palette 1. Invisible, triggered programmatically — carried into every palette or something stops working.</td></tr>
-  <tr><td><em>(hidden)</em></td><td><code>kaleido(EV,8)</code></td><td>Also <strong>KEEP!</strong>. Event 8 is DROP.</td></tr>
-  <tr><td>++ / −−</td><td><code>kaleido(HP,UP/DW)</code></td><td>Burner fine-adjust, copied verbatim from palette 1 including colours.</td></tr>
-  <tr><td>++ / −−</td><td><code>kaleido(FC,UP/DW)</code></td><td>Air fine-adjust, likewise.</td></tr>
-  <tr><td>◀ bg / bg ▶</td><td><code>moveBackground(left,50)</code> / <code>(right,50)</code></td><td>New. Artisan Command (action 19, <code>main.py:10830</code>); step 50 matches this install's <code>movespeed</code>.</td></tr>
+<tr><th>Button</th><th>Command</th><th>Why</th></tr>
+<tr><td><em>(hidden)</em></td><td><code>button(9,0)</code></td><td>Marked <strong>KEEP!</strong> in palette 1. Invisible, triggered programmatically — carried into every palette or something stops working.</td></tr>
+<tr><td><em>(hidden)</em></td><td><code>kaleido(EV,8)</code></td><td>Also <strong>KEEP!</strong>. Event 8 is DROP.</td></tr>
+<tr><td>++ / −−</td><td><code>kaleido(HP,UP/DW)</code></td><td>Burner fine-adjust, copied verbatim from palette 1 including colours.</td></tr>
+<tr><td>++ / −−</td><td><code>kaleido(FC,UP/DW)</code></td><td>Air fine-adjust, likewise.</td></tr>
+<tr><td>◀ bg / bg ▶</td><td><code>moveBackground(left,50)</code> / <code>(right,50)</code></td><td>New. Artisan Command (action 19, <code>main.py:10830</code>); step 50 matches this install's <code>movespeed</code>.</td></tr>
 </table>
 <p><strong>Drum has no buttons, deliberately.</strong> Palette 1's drum controls are <code>kaleido(RC,{})</code> value-buttons; there is no <code>RC,UP</code>/<code>RC,DW</code> anywhere in it. Inventing one would have been an unverified protocol guess, and the drum slider is already configured (<code>kaleido(RC,{})</code>, slider 1). Sliders for all three actuators are inherited from palette 1 unchanged.</p>
 <p><strong>Validated, 12 checks:</strong> palettes 1 and 2 byte-identical to the live settings, the seven other slots still empty, 28 fields, all nine per-button lists the same length, within slot 3's <code>maxlen</code> of 14, sliders inherited, both KEEP! buttons present, Kaleido buttons on IO Command (6) and the nudge on Artisan Command (19). That last pair is also a cross-check on the action indexing: 6 matching palette 1's existing Kaleido buttons is what confirms 19 is right for Artisan Command.</p>
@@ -74,34 +159,33 @@
 <p><strong>Still not verified:</strong> it has never been imported. Nothing here has been through Artisan's own <code>loadPalettes</code>, no button has been pressed, and <code>moveBackground</code> as a <em>button</em> action is untested — the command exists and is dispatched at <code>main.py:10830</code>, but this install has only ever reached it by keyboard. Import it and press the two bg buttons on a cold machine before trusting them mid-roast.</p>
 <p><strong>To load:</strong> Artisan ▸ Config ▸ Events ▸ Buttons ▸ Load, and choose <code>minimal-roasting.apal</code>. It carries all ten slots, so palettes 1 and 2 come back exactly as they are now — importing cannot lose them.</p>
 </div>
-
-<h2>Most of this already exists</h2>
-
+</section>
+<h2 class="part">Detail</h2>
+<details id="most-of-this-already-exists" open><summary>Most of this already exists</summary>
+<div class="secbody">
 <p>Before specifying anything, three mechanisms were checked against this install's own settings (<code>defaults export org.artisan-scope.Artisan</code>, Aug 6, 2026):</p>
-
 <table>
-  <tr><th>Mechanism</th><th>State here</th><th>What it gives you</th></tr>
-  <tr>
-    <td><strong>Button palettes</strong><br /><code>ExtraEventButtons.buttonpalette</code></td>
-    <td><strong>10 slots. Palette 1 holds 42 buttons, palette 2 holds 16, the other eight are empty.</strong></td>
-    <td>A complete, switchable set of custom buttons. Palette 1 is the wall of <em>100% Burner … OFF Burner / Air / Drum</em> currently on screen. Switching palettes swaps the whole button area at once — which <em>is</em> "a simplified UI that can be dropped in".</td>
-  </tr>
-  <tr>
-    <td><strong>Default-button visibility</strong><br /><code>DefaultButtons.buttonvisibility</code></td>
-    <td><code>[True × 8]</code> — every one shown.</td>
-    <td>Per-button show/hide for CHARGE, DRY END, FCs, FCe, SCs, SCe, DROP, COOL. SCs and SCe are marked in only 10 and 8 of 46 recorded roasts; they are taking permanent space for an occasional job.</td>
-  </tr>
-  <tr>
-    <td><strong>UI modes</strong><br /><code>UI_mode</code>, <code>UI_MODE</code> at <code>main.py:1353</code></td>
-    <td>EXPERT (1), DEFAULT (2), PRODUCTION (3).</td>
-    <td>Coarse: PRODUCTION hides the whole Tools menu, and the Designer lives there. Already an open decision in <a href="control-handover-and-ui.html">control-handover-and-ui</a>, recommending DEFAULT.</td>
-  </tr>
+<tr><th>Mechanism</th><th>State here</th><th>What it gives you</th></tr>
+<tr>
+<td><strong>Button palettes</strong><br/><code>ExtraEventButtons.buttonpalette</code></td>
+<td><strong>10 slots. Palette 1 holds 42 buttons, palette 2 holds 16, the other eight are empty.</strong></td>
+<td>A complete, switchable set of custom buttons. Palette 1 is the wall of <em>100% Burner … OFF Burner / Air / Drum</em> currently on screen. Switching palettes swaps the whole button area at once — which <em>is</em> "a simplified UI that can be dropped in".</td>
+</tr>
+<tr>
+<td><strong>Default-button visibility</strong><br/><code>DefaultButtons.buttonvisibility</code></td>
+<td><code>[True × 8]</code> — every one shown.</td>
+<td>Per-button show/hide for CHARGE, DRY END, FCs, FCe, SCs, SCe, DROP, COOL. SCs and SCe are marked in only 10 and 8 of 46 recorded roasts; they are taking permanent space for an occasional job.</td>
+</tr>
+<tr>
+<td><strong>UI modes</strong><br/><code>UI_mode</code>, <code>UI_MODE</code> at <code>main.py:1353</code></td>
+<td>EXPERT (1), DEFAULT (2), PRODUCTION (3).</td>
+<td>Coarse: PRODUCTION hides the whole Tools menu, and the Designer lives there. Already an open decision in <a href="control-handover-and-ui.html">control-handover-and-ui</a>, recommending DEFAULT.</td>
+</tr>
 </table>
-
 <p><strong>So the honest scope is:</strong> build one palette, hide two or three default buttons, and add the one thing genuinely missing — a way to switch palettes without going through a config dialog. Everything else is already there and unused.</p>
-
-<h2><del>The one thing that is actually missing</del> — it was not missing</h2>
-
+</div></details>
+<details id="the-one-thing-that-is-actually-missing-i" open><summary><del>The one thing that is actually missing</del> — it was not missing</summary>
+<div class="secbody">
 <div class="callout warn">
 <h4>Withdrawn Aug 6, 2026. This section was wrong.</h4>
 <p>It claimed palette switching "is buried" and proposed a selector on the main window — the only code in this spec. <strong>Artisan already has the switch, and it is better than the one proposed:</strong> <code>buttonpalette_shortcuts</code> defaults to <code>True</code> and <kbd>⌘</kbd>+number switches palettes directly (<code>main.py:12411</code>). It is not saved in this install's settings, which means it is on at its default.</p>
@@ -109,11 +193,10 @@
 <p><strong>So <kbd>⌘3</kbd> loads the minimal set and <kbd>⌘1</kbd> puts the full grid back.</strong> That is exactly the "can be dropped" the request asked for, and it needs no code at all. Step 3 below is cancelled; this spec is now pure configuration.</p>
 <p>The lesson is the one this repo keeps relearning: the claim was written from reading the settings and the palette structures, not from searching for a shortcut. Grep for the feature before specifying it.</p>
 </div>
-
-<h2>What the minimal set should contain</h2>
-
+</div></details>
+<details id="what-the-minimal-set-should-contain" open><summary>What the minimal set should contain</summary>
+<div class="secbody">
 <p>Derived from what this session actually watched being used and from the 46 recorded roasts, rather than from a survey:</p>
-
 <pre><code>┌────────────────────────────────────────────────────────┐
 │  OFF      START            CHARGE      DROP            │   ← run the roast
 ├────────────────────────────────────────────────────────┤
@@ -122,18 +205,16 @@
 │  ◀ background          offset −40s          background ▶│   ← the nudge, with its number
 └────────────────────────────────────────────────────────┘
 </code></pre>
-
 <p>Three notes on that sketch, each with a reason:</p>
 <ul>
-  <li><strong>Sliders, not the 42-button grid.</strong> Palette 1 spends 42 buttons on discrete percentages (100%, 90%, 80% …) for three actuators that already have continuous sliders on the left of the window. The grid is faster for a known value and worse for everything else; the sliders are already there and already work.</li>
-  <li><strong>DRY END, FCs, FCe stay available but off the minimal set.</strong> They are marked in 14, 13 and 10 of 46 roasts — real but not every-roast. Hiding them is reversible per-button.</li>
-  <li><strong>The background nudge earns its place</strong>, because <a href="background-nudge-as-data.html">this install nudges routinely</a> — <code>movespeed</code> is set to 50 against a default of 30. Showing the accumulated offset next to the control is new, and is where the nudge stops being invisible.</li>
+<li><strong>Sliders, not the 42-button grid.</strong> Palette 1 spends 42 buttons on discrete percentages (100%, 90%, 80% …) for three actuators that already have continuous sliders on the left of the window. The grid is faster for a known value and worse for everything else; the sliders are already there and already work.</li>
+<li><strong>DRY END, FCs, FCe stay available but off the minimal set.</strong> They are marked in 14, 13 and 10 of 46 roasts — real but not every-roast. Hiding them is reversible per-button.</li>
+<li><strong>The background nudge earns its place</strong>, because <a href="background-nudge-as-data.html">this install nudges routinely</a> — <code>movespeed</code> is set to 50 against a default of 30. Showing the accumulated offset next to the control is new, and is where the nudge stops being invisible.</li>
 </ul>
-
-<h2>The unhappy states</h2>
-
+</div></details>
+<details id="the-unhappy-states" open><summary>The unhappy states</summary>
+<div class="secbody">
 <p>Where the design is actually decided, per the house rule that a mockup must include them:</p>
-
 <pre><code>┌────────────────────────────────────────────────────────┐
 │  OFF      START            CHARGE      DROP            │
 │                            ▲ not connected — no readings│
@@ -145,26 +226,81 @@
 │    driven from the plan                                 │
 └────────────────────────────────────────────────────────┘
 </code></pre>
-
 <p>The second one is the point of contact with <a href="control-handover-and-ui.html">control-handover-and-ui</a>: a simplified UI must not simplify away <em>the fact that something else is driving the burner</em>. Fewer buttons is only an improvement if the state that matters stays visible. If the two specs disagree, that one wins — it is about heat and this one is about convenience.</p>
-
-<h2>Order, and what it depends on</h2>
-
+</div></details>
+<details id="order-and-what-it-depends-on" open><summary>Order, and what it depends on</summary>
+<div class="secbody">
 <ol>
-  <li><strong>Build the palette in an empty slot (3–9).</strong> Pure configuration, zero code, instantly reversible — palette 1 is untouched and one switch away. Try it on one roast before anything else is built.</li>
-  <li><strong>Hide the default buttons that are not earning their space.</strong> Also configuration, per-button, reversible.</li>
-  <li><del><strong>Add the palette selector to the main window.</strong></del> <strong>Cancelled</strong> — <kbd>⌘</kbd>+number already does it (see above).</li>
-  <li><strong>Show the background offset next to the nudge.</strong> Needs <a href="background-nudge-as-data.html">background-nudge-as-data</a>, whose persistence and per-nudge record shipped Aug 6, 2026.</li>
+<li><strong>Build the palette in an empty slot (3–9).</strong> Pure configuration, zero code, instantly reversible — palette 1 is untouched and one switch away. Try it on one roast before anything else is built.</li>
+<li><strong>Hide the default buttons that are not earning their space.</strong> Also configuration, per-button, reversible.</li>
+<li><del><strong>Add the palette selector to the main window.</strong></del> <strong>Cancelled</strong> — <kbd>⌘</kbd>+number already does it (see above).</li>
+<li><strong>Show the background offset next to the nudge.</strong> Needs <a href="background-nudge-as-data.html">background-nudge-as-data</a>, whose persistence and per-nudge record shipped Aug 6, 2026.</li>
 </ol>
-
-<h2>What was verified, and what was not</h2>
-
+</div></details>
+<details id="what-was-verified-and-what-was-not"><summary>What was verified, and what was not</summary>
+<div class="secbody">
 <ul>
-  <li><strong>Verified Aug 6, 2026</strong> against this install's settings: ten palette slots with 42 and 16 buttons in slots 1 and 2 and eight empty; all eight default buttons visible; the <code>UI_MODE</code> enum and its three values; <code>movespeed = 50</code>; and the landmark-marking frequencies (CHARGE and DROP in 46 of 46 roasts, DRY END 14, FCs 13, FCe 10, SCs 10, SCe 8).</li>
-  <li><strong>Not verified:</strong> that switching palettes mid-roast is safe. It rebuilds the button area while a roast is recording, and nothing here has tested that. Check it on a beanless run before trusting it during a roast.</li>
-  <li><strong>Not established:</strong> whether the 42-button grid is genuinely unused or used for speed in a way the sliders cannot match. This spec assumes the sliders suffice; that assumption is the owner's to overturn, and it is the substance of the open decision.</li>
+<li><strong>Verified Aug 6, 2026</strong> against this install's settings: ten palette slots with 42 and 16 buttons in slots 1 and 2 and eight empty; all eight default buttons visible; the <code>UI_MODE</code> enum and its three values; <code>movespeed = 50</code>; and the landmark-marking frequencies (CHARGE and DROP in 46 of 46 roasts, DRY END 14, FCs 13, FCe 10, SCs 10, SCe 8).</li>
+<li><strong>Not verified:</strong> that switching palettes mid-roast is safe. It rebuilds the button area while a roast is recording, and nothing here has tested that. Check it on a beanless run before trusting it during a roast.</li>
+<li><strong>Not established:</strong> whether the 42-button grid is genuinely unused or used for speed in a way the sliders cannot match. This spec assumes the sliders suffice; that assumption is the owner's to overturn, and it is the substance of the open decision.</li>
 </ul>
+</div></details>
 
 </div>
-</body>
-</html>
+
+<script>
+(function(){
+  var header = document.getElementById('pagetop');
+  var rail   = header.querySelector('nav.rail');
+  var links  = Array.prototype.slice.call(rail.querySelectorAll('a'));
+  function measure(){ document.documentElement.style.setProperty('--hdr', header.offsetHeight + 'px'); }
+  measure();
+  if (window.ResizeObserver) new ResizeObserver(measure).observe(header); else window.addEventListener('resize', measure);
+  function reveal(el){ var d = el; while (d) { if (d.tagName === 'DETAILS') d.open = true; d = d.parentElement; } if (el.tagName === 'DETAILS') el.open = true; }
+  function goTo(id, push){
+    var el = document.getElementById(id); if (!el) return;
+    reveal(el); measure(); el.scrollIntoView({behavior:'smooth', block:'start'});
+    if (push && history.replaceState) history.replaceState(null, '', '#' + id);
+    setActive(id);
+  }
+  links.forEach(function(a){ a.addEventListener('click', function(e){ e.preventDefault(); goTo(a.getAttribute('href').slice(1), true); }); });
+  function setActive(id){ links.forEach(function(a){ a.classList.toggle('active', a.getAttribute('href') === '#' + id); }); }
+  header.querySelectorAll('button[data-all]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var open = b.getAttribute('data-all') === 'open';
+      document.querySelectorAll('details').forEach(function(d){ d.open = open; });
+      measure();
+    });
+  });
+  window.addEventListener('scroll', function(){ header.classList.toggle('scrolled', window.scrollY > 40); }, {passive:true});
+  var targets = links.map(function(a){ return document.getElementById(a.getAttribute('href').slice(1)); }).filter(Boolean);
+  function onScroll(){
+    var line = header.offsetHeight + 24, best = null, bestTop = -Infinity;
+    targets.forEach(function(el){ var t = el.getBoundingClientRect().top; if (t <= line && t > bestTop) { bestTop = t; best = el; } });
+    if (!best && targets.length) best = targets[0];
+    if (best) setActive(best.id);
+  }
+  window.addEventListener('scroll', onScroll, {passive:true}); onScroll();
+  function fromHash(){ if (location.hash.length > 1) goTo(location.hash.slice(1), false); }
+  fromHash(); window.addEventListener('hashchange', fromHash);
+})();
+</script>
+<script>
+/* collapsing a section from its stuck title leaves you below where it ended;
+   bring its title back into view. Not on Expand/Collapse all. */
+(function(){
+  var bulkUntil = 0;
+  document.querySelectorAll('button[data-all]').forEach(function(b){
+    b.addEventListener('click', function(){ bulkUntil = Date.now() + 400; }, true);
+  });
+  document.querySelectorAll('details').forEach(function(d){
+    d.addEventListener('toggle', function(){
+      if (d.open || Date.now() < bulkUntil) return;
+      var hdr = document.getElementById('pagetop').offsetHeight;
+      if (d.getBoundingClientRect().top < hdr) d.scrollIntoView({block:'start'});
+    });
+  });
+})();
+</script>
+
+</body></html>

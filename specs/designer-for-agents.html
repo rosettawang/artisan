@@ -1,25 +1,111 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Two roast designers, and only one of them Claude can use</title>
-  <meta name="spec-status" content="open" />
-  <meta name="spec-decision" content="Designer defaults: the measured medians from 46 roasts, or the owner's Oct 26 mellow plan? Recommended: ship the mellow plan as the default (CHARGE 0:00@212, DRY_END 10:00@250, FC_START 29:12@290, FC_END 34:48@320, DROP 38:40@335) and keep the medians as reference -- the owner said the recent quick roasts were too animalic, and the medians are the typical 22-minute version of exactly those roasts. The Aug 7 framing (the medians FAIL a machine rule) is withdrawn: that rule was wrong and is gone. Does not block." />
-  <meta name="spec-blocker" content="Oct 26, 2026 -- everything this spec proposed is built: the headless CLI, validation in the model, the past-DROP tail. It stays open only for the defaults decision; answer it, set done, prune. An MCP tool over the CLI is optional and not started." />
-  <meta name="spec-touches" content="src/artisanlib/designer.py" />
-  <link rel="stylesheet" href="spec.css" />
-</head>
-<body>
-<div class="internal">Internal planning dashboard — <b>fork-only, never part of an upstream PR</b></div>
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two roast designers, and only one of them Claude can use</title>
+<meta content="open" name="spec-status"/>
+<meta content="Designer defaults: the measured medians from 46 roasts, or the owner's Oct 26 mellow plan? Recommended: ship the mellow plan as the default (CHARGE 0:00@212, DRY_END 10:00@250, FC_START 29:12@290, FC_END 34:48@320, DROP 38:40@335) and keep the medians as reference -- the owner said the recent quick roasts were too animalic, and the medians are the typical 22-minute version of exactly those roasts. The Aug 7 framing (the medians FAIL a machine rule) is withdrawn: that rule was wrong and is gone. Does not block." name="spec-decision"/>
+<meta content="Oct 26, 2026 -- everything this spec proposed is built: the headless CLI, validation in the model, the past-DROP tail. It stays open only for the defaults decision; answer it, set done, prune. An MCP tool over the CLI is optional and not started." name="spec-blocker"/>
+<meta content="src/artisanlib/designer.py" name="spec-touches"/>
+<style>
+:root{
+  --fg:#1a1a1a;--muted:#666;--line:#e2e2e2;--accent:#2b6cb0;--bg:#fff;--sum:#f5f6f8;
+  --warn:#b45309;--warnbg:#fffbeb;--ok:#15803d;--okbg:#f0fdf4;--stop:#b91c1c;--stopbg:#fef2f2;
+  --hdr:96px;
+}
+*{box-sizing:border-box}
+body{font:16px/1.55 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);margin:0}
+.wrap{max-width:940px;margin:0 auto;padding:0 22px 90px}
+header.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:14px 22px 0}
+header.top .hrow{max-width:896px;margin:0 auto;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1.doctitle{font-size:22px;margin:0;line-height:1.25}
+.stamp{font-size:12px;color:var(--muted);white-space:nowrap}
+.tools{margin-left:auto;display:flex;gap:6px;align-items:baseline}
+.tools button,.tools a.back{font:inherit;font-size:12px;border:1px solid var(--line);background:#fafafa;border-radius:6px;padding:4px 9px;cursor:pointer;color:var(--fg);text-decoration:none}
+.tools button:hover,.tools a.back:hover{background:#eef2f9;border-color:var(--accent)}
+nav.rail{max-width:896px;margin:0 auto;display:flex;gap:2px 14px;flex-wrap:wrap;padding:10px 0 9px;font-size:13px;overflow-x:auto}
+nav.rail a{color:var(--muted);text-decoration:none;white-space:nowrap;padding:2px 0;border-bottom:2px solid transparent}
+nav.rail a:hover{color:var(--accent)}
+nav.rail a.active{color:var(--accent);font-weight:600;border-bottom-color:var(--accent)}
+header.top.scrolled h1.doctitle{font-size:16px}
+header.top.scrolled{padding-top:9px}
+[id]{scroll-margin-top:calc(var(--hdr) + 10px)}
+.intro{color:var(--muted);font-size:14.5px;margin:20px 0 4px}
+.intro p{margin:0}
+.internal{font-size:12px;color:var(--muted);margin-top:12px}
+.rec{border:1px solid var(--line);border-left:4px solid var(--accent);background:var(--sum);border-radius:0 8px 8px 0;padding:14px 16px;margin:18px 0 6px}
+.rec .verdict{font-weight:700;font-size:17px;margin:0 0 4px}
+.rec.go{border-left-color:var(--ok);background:var(--okbg)}
+.rec p{margin:4px 0 0}
+h2.part{font-size:19px;border-top:2px solid var(--line);padding-top:16px;margin:34px 0 10px}
+details{border:1px solid var(--line);border-radius:8px;margin:8px 0;overflow:hidden}
+summary{cursor:pointer;padding:11px 14px;background:var(--sum);font-weight:600;list-style:none;font-size:15px}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"\25B8";display:inline-block;width:1em;color:var(--accent);transition:transform .15s}
+details[open]>summary::before{transform:rotate(90deg)}
+details[open]>summary{border-bottom:1px solid var(--line)}
+.secbody{padding:2px 16px 10px}
+.flag{background:var(--warnbg);border-left:3px solid var(--warn);padding:9px 13px;margin:10px 0;font-size:14.5px;border-radius:0 6px 6px 0}
+.stopflag{background:var(--stopbg);border-left:3px solid var(--stop);padding:9px 13px;margin:10px 0;font-size:14.5px;border-radius:0 6px 6px 0}
+.verified{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 6px;white-space:nowrap}
+.unverified{font-size:12px;color:var(--warn);border:1px solid var(--warn);border-radius:4px;padding:1px 6px;white-space:nowrap}
+.tablewrap{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:var(--sum)}
+code{background:#f0f1f3;padding:1px 5px;border-radius:4px;font-size:13px}
+pre{background:#f0f1f3;padding:10px 12px;border-radius:6px;overflow-x:auto;font-size:13px}
+pre code{background:none;padding:0}
+a{color:var(--accent)}
+.action{border:2px solid var(--accent);border-radius:8px;padding:13px 16px;margin:14px 0}
+.action .lbl{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);display:block;margin-bottom:3px}
+@media print{header.top{position:static;border-bottom:none}nav.rail,.tools{display:none}details{break-inside:avoid}details>summary{background:#fff}}
+</style>
+<style>
+h3{font-size:16px;margin:18px 0 6px} h4{margin:0 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.callout{border:1px solid var(--line);border-left:4px solid var(--accent);background:var(--sum);border-radius:0 8px 8px 0;padding:12px 16px;margin:12px 0}
+.callout.warn{border-left-color:var(--warn);background:var(--warnbg)}
+.callout.warn h4{color:var(--warn)}
+.callout p:last-child{margin-bottom:0}
+blockquote{margin:12px 0;padding:4px 16px;border-left:3px solid var(--line);color:var(--muted)}
+del{color:#8a8a8e}
+.meta{font-size:12.5px;color:var(--muted)}
+.overview{margin-top:6px}
+</style>
+<style>
+/* section titles stick under the header while you are inside the section,
+   so the collapse arrow is always one click away (owner, 28 Nov 2026) */
+details{overflow:visible}
+details>summary{position:sticky;top:var(--hdr);z-index:10;border-radius:7px}
+details[open]>summary{border-radius:7px 7px 0 0;box-shadow:0 1px 0 var(--line)}
+details>summary:hover{background:#eceef2}
+</style>
+
+</head><body>
+
+<header class="top" id="pagetop">
+  <div class="hrow">
+    <h1 class="doctitle">Two roast designers, and only one of them Claude can use</h1>
+    <span class="stamp">Opened 07 Aug 2026 · fork-only, never part of an upstream PR</span>
+    <span class="tools">
+      <a class="back" href="index.html">← Specs index</a>
+      <button type="button" data-all="open">Expand all</button>
+      <button type="button" data-all="close">Collapse all</button>
+    </span>
+  </div>
+  <nav class="rail" aria-label="Sections">
+    <a href="#overview">Overview</a>
+    <a href="#the-honest-answer-first">The honest answer first</a>
+    <a href="#what-each-one-knows-that-the-other-does-">What each one knows that…</a>
+    <a href="#why-the-designer-cannot-be-driven-by-an-">Why the designer cannot…</a>
+    <a href="#what-this-actually-buys">What this actually buys</a>
+    <a href="#the-thing-to-fix-first-is-not-code">The thing to fix first is…</a>
+    <a href="#what-was-verified-and-what-was-not">What was verified</a>
+  </nav>
+</header>
+
 <div class="wrap">
 
-<p><a href="index.html">← Specs index</a></p>
-
-<h1>Two roast designers, and only one of them Claude can use</h1>
-
+<section class="overview" id="overview">
 <p class="lede">Asked directly: am I using the roast designer tool? <strong>No — and neither does the established workflow.</strong> Curves for this machine are generated by a 205-line script that lives outside this repository, while the designer in the fork has never produced one. Two tools now make background profiles, they know different things, and neither knows what the other knows.</p>
-
 <div class="callout warn">
 <h4>Corrected Oct 26, 2026 — two rules in <code>validate()</code> were wrong</h4>
 <p><strong>"Rate of rise must decline" was an error that refused the export, and it is removed.</strong> The validator's own docstring says every rule <em>"corresponds to a mistake that has been made on this roaster, not to a general principle about roasting"</em> — and this one was the general principle, inherited from coffee via an August curve of mine. Nothing on this roaster ever went wrong that way: across 32 recorded roasts the rate of rise <em>climbs</em>, from a median 3.9 °F/min in the first quarter to 10.4 in the last. On Oct 26 the owner asked for the opposite of a monotone decline — <em>"spend more time at lower temperatures … more mellow"</em> — and the resulting plan dips to 2.1 °F/min through 250–290 °F and climbs again. Before this fix the Designer refused it; it now exports with only the genuine auto-heat warning (re-verified Oct 26 through the CLI).</p>
@@ -27,7 +113,6 @@
 <p><strong>The Celsius conversion never worked.</strong> The Aug 7 note below says thresholds convert for a Celsius user; they did not. <code>c_delta_to()</code> converts a <em>Celsius</em> difference, and the constants are Fahrenheit, so <code>c_delta_to(12.0, 'C')</code> returned 12.0 — a Celsius user's 12 °F/min ceiling was silently 12 °C/min, i.e. 21.6 °F/min. New <code>f_delta_to()</code> does the Fahrenheit-difference conversion for the ceiling and both new constants. This owner roasts in °F, so no roast was affected; it would have bitten the first Celsius user. Found by writing the Celsius test for the new rule.</p>
 <p><strong>Tests:</strong> the two that pinned the old error replaced; 8 added (rising allowed, the owner's mellow shape, fast/slow/at-limit arrival, no-DROP fallback, arrival and ceiling in Celsius). <strong>2594 passed</strong> in the full suite on <code>.venv313</code>, 11 failed — the same pre-existing upstream failures, in files byte-identical to <code>upstream/master</code>.</p>
 </div>
-
 <div class="callout">
 <h4>Built Aug 7, 2026 — the designer is headless, and it refuses bad curves</h4>
 <p><strong>Step 1 was already done.</strong> This spec said draft I/O lives in the window; it does not. <code>DesignerData.save_to_file(path)</code>, <code>load_from_file(path)</code> and <code>export_background_alog(path)</code> all take a path and contain no Qt — the window owns only the file dialogs and calls them with whatever the user picked. Nothing to move.</p>
@@ -37,7 +122,6 @@
 <p><strong>29 new tests; 2,494 passing in the full suite</strong> (the 11 failures are the same pre-existing upstream ones). Two bugs in my own work were caught by writing them: the first ordering check compared landmarks <em>after</em> sorting by time, so it was dead code — the real rule is roast order, since DROP at 1:00 sorts perfectly and is still nonsense.</p>
 <p><del><strong>The validation immediately failed the defaults I shipped yesterday</strong> — see the decision above. That is the rule earning its place on its first run, and it is a genuine conflict between two evidence sources rather than a bug to patch quietly.</del> <strong>Superseded Oct 26, 2026:</strong> the rule was the defect, not the defaults. The medians now pass; the decision is reframed around what the defaults should be, not which evidence wins.</p>
 </div>
-
 <div class="callout">
 <h4>Taken and done, Aug 7, 2026 — <code>make_roast_curve.py</code> is in the repo</h4>
 <p>Answered rather than queued: where a file lives is an engineering call, and "the only tool that has ever produced a curve for this machine is outside version control" needs no roasting knowledge to resolve. Now at <code>tools/make_roast_curve.py</code>.</p>
@@ -48,73 +132,122 @@
 <p><strong>Update Oct 26, 2026:</strong> <code>roast-design.md</code> now calls <code>tools/make_roast_curve.py</code> by absolute path and says not to use the copy in the roasting folder — done in the owner's own session, which also added <code>--ror-knots</code> (committed as <code>dbd663d20</code>). The roasting-folder copy still exists and is byte-identical today; it is the owner's file in a synced folder, so it is left for them to delete. Until then the two can drift, but nothing invokes the old one.</p>
 <p><del><strong>Remaining duplication is a real cost.</strong> Two copies of a 205-line script will drift. Converging them means editing <code>roast-design.md</code> to call <code>tools/make_roast_curve.py</code> by path and deleting the original — one line, but it changes a command outside this repository, so it is left for the owner.</del></p>
 </div>
-
-<h2>The honest answer first</h2>
-
+</section>
+<h2 class="part">Detail</h2>
+<details id="the-honest-answer-first" open><summary>The honest answer first</summary>
+<div class="secbody">
 <p>I have read the designer's code, screenshotted it once, and fixed its units. <strong>I have never used it to design a roast.</strong> When this project actually needs a curve, the <code>/roast-design</code> command does not open the designer at all — it runs:</p>
-
 <pre><code>python3 make_roast_curve.py --target 350 --out Designer/nut-roast-350F.alog</code></pre>
-
 <p>That is the real workflow, and it is not an accident. The script is usable by an agent because it is a function of its arguments; the designer is usable by a human because it is a window full of fields. Neither can do the other's job today.</p>
-
-<h2>What each one knows that the other does not</h2>
-
+</div></details>
+<details id="what-each-one-knows-that-the-other-does-" open><summary>What each one knows that the other does not</summary>
+<div class="secbody">
 <table>
-  <tr><th></th><th><code>make_roast_curve.py</code></th><th><code>DesignerData</code> / standalone window</th></tr>
-  <tr><td>Where</td><td><code>~/Documents/Claude/Projects/roasting/</code> — <strong>outside version control</strong></td><td><code>src/artisanlib/designer.py</code>, in this fork</td></tr>
-  <tr><td>Model</td><td>Parametric. RoR declines linearly from <code>R0</code> to <code>R1</code>; <code>BT(t) = BT0 + R0·t + (R1−R0)·t²/2T</code></td><td>Landmarks — CHARGE, DRY_END, FC_START/END, SC_START/END, DROP — interpolated between</td></tr>
-  <tr><td>Driven by</td><td>CLI arguments</td><td>Clicking</td></tr>
-  <tr><td>Knows</td><td>CHARGE lands ~190.9 °F · the machine cuts its own auto-heat near <strong>BT 331 °F</strong> · sustained RoR tops out ~12 °F/min · <code>pidOffDROP</code> means the burner dies at DROP · <strong>the curve must continue past DROP</strong> or the PID coasts · Air 50 / Drum 40, never raise Air</td><td>Median landmark times and temperatures from <strong>46 recorded roasts</strong> that have both CHARGE and DROP marked (CHARGE 180 °F, DRY_END 5:04/200, FC_START 9:31/230, DROP 22:01/331)</td></tr>
-  <tr><td>Refuses bad input</td><td>Yes — errors if the requested time implies a rising RoR, warns above the machine's RoR ceiling</td><td>No. Any landmarks that pass the ascending-time check are accepted</td></tr>
+<tr><th></th><th><code>make_roast_curve.py</code></th><th><code>DesignerData</code> / standalone window</th></tr>
+<tr><td>Where</td><td><code>~/Documents/Claude/Projects/roasting/</code> — <strong>outside version control</strong></td><td><code>src/artisanlib/designer.py</code>, in this fork</td></tr>
+<tr><td>Model</td><td>Parametric. RoR declines linearly from <code>R0</code> to <code>R1</code>; <code>BT(t) = BT0 + R0·t + (R1−R0)·t²/2T</code></td><td>Landmarks — CHARGE, DRY_END, FC_START/END, SC_START/END, DROP — interpolated between</td></tr>
+<tr><td>Driven by</td><td>CLI arguments</td><td>Clicking</td></tr>
+<tr><td>Knows</td><td>CHARGE lands ~190.9 °F · the machine cuts its own auto-heat near <strong>BT 331 °F</strong> · sustained RoR tops out ~12 °F/min · <code>pidOffDROP</code> means the burner dies at DROP · <strong>the curve must continue past DROP</strong> or the PID coasts · Air 50 / Drum 40, never raise Air</td><td>Median landmark times and temperatures from <strong>46 recorded roasts</strong> that have both CHARGE and DROP marked (CHARGE 180 °F, DRY_END 5:04/200, FC_START 9:31/230, DROP 22:01/331)</td></tr>
+<tr><td>Refuses bad input</td><td>Yes — errors if the requested time implies a rising RoR, warns above the machine's RoR ceiling</td><td>No. Any landmarks that pass the ascending-time check are accepted</td></tr>
 </table>
-
 <p><strong>This is the finding.</strong> The script's knowledge was paid for with real roasts — a stalled batch #24, a burner that bang-banged 0↔100, an auto-heat cutoff discovered by watching the machine ignore <code>HP 85</code>. None of it is in the designer. The designer's knowledge is 46 roasts of measured medians. None of that is in the script. <em>They will drift, and the drift is invisible because they never meet.</em></p>
-
-<h2>Why the designer cannot be driven by an agent today</h2>
-
+</div></details>
+<details id="why-the-designer-cannot-be-driven-by-an-" open><summary>Why the designer cannot be driven by an agent today</summary>
+<div class="secbody">
 <p>The good news is that the structure is already right. <code>designer.py</code> is split cleanly:</p>
-
 <ul>
-  <li><strong><code>DesignerData</code> (line 841) is a plain model.</strong> It holds the landmarks, the BT-only mode and offset, the unit, and it already has <code>export_background_alog(filename)</code> — a method that takes a path and writes a file, with no Qt in sight.</li>
-  <li><strong><code>StandaloneDesignerWindow</code> (line 1557) is the GUI</strong>, and it owns all the file I/O. <code>save_draft_profile()</code> and <code>load_draft()</code> open a <code>QFileDialog</code> as their first statement, so there is no way to call them with a path.</li>
+<li><strong><code>DesignerData</code> (line 841) is a plain model.</strong> It holds the landmarks, the BT-only mode and offset, the unit, and it already has <code>export_background_alog(filename)</code> — a method that takes a path and writes a file, with no Qt in sight.</li>
+<li><strong><code>StandaloneDesignerWindow</code> (line 1557) is the GUI</strong>, and it owns all the file I/O. <code>save_draft_profile()</code> and <code>load_draft()</code> open a <code>QFileDialog</code> as their first statement, so there is no way to call them with a path.</li>
 </ul>
-
 <p>So the model is one method short of headless, and the blocker is that <em>reading and writing drafts lives in the window instead of the data</em>. Three small changes fix it:</p>
-
 <ol>
-  <li><strong>Move draft I/O into <code>DesignerData</code></strong> — <code>save_draft(path)</code> and <code>load_draft(path)</code> as plain methods. The window keeps the file dialogs and calls them with whatever the user picked. No behaviour change for a human; a complete change for everything else.</li>
-  <li><strong>Add an entry point</strong> — <code>python -m artisanlib.designer --landmarks … --out x.alog</code>, or the same thing as an MCP tool. Once step 1 exists this is thin.</li>
-  <li><strong>Make the model validate.</strong> Port the script's refusals into <code>DesignerData</code>: <del>reject a curve whose RoR rises through the roast</del> <em>(withdrawn Oct 26, 2026 — see the correction at the top)</em>, warn past ~12 °F/min, warn above the ~331 °F auto-heat cutoff, and <strong>refuse a curve that ends at DROP instead of tailing past it</strong>. Every one of these is a mistake that has actually been made on this machine.</li>
+<li><strong>Move draft I/O into <code>DesignerData</code></strong> — <code>save_draft(path)</code> and <code>load_draft(path)</code> as plain methods. The window keeps the file dialogs and calls them with whatever the user picked. No behaviour change for a human; a complete change for everything else.</li>
+<li><strong>Add an entry point</strong> — <code>python -m artisanlib.designer --landmarks … --out x.alog</code>, or the same thing as an MCP tool. Once step 1 exists this is thin.</li>
+<li><strong>Make the model validate.</strong> Port the script's refusals into <code>DesignerData</code>: <del>reject a curve whose RoR rises through the roast</del> <em>(withdrawn Oct 26, 2026 — see the correction at the top)</em>, warn past ~12 °F/min, warn above the ~331 °F auto-heat cutoff, and <strong>refuse a curve that ends at DROP instead of tailing past it</strong>. Every one of these is a mistake that has actually been made on this machine.</li>
 </ol>
-
 <p>Step 3 is the one that matters most, and it is worth stating why: <strong>validation in the model protects both paths at once.</strong> A rule that lives in the script protects only curves the script made. The same rule in <code>DesignerData</code> protects the script, the GUI, the CLI and any future MCP tool — because they would all go through it.</p>
-
-<h2>What this actually buys</h2>
-
+</div></details>
+<details id="what-this-actually-buys" open><summary>What this actually buys</summary>
+<div class="secbody">
 <p>Not "Claude can click the designer". The useful version is that designing a roast becomes a thing that can be <em>reasoned about and checked</em> rather than drawn:</p>
-
 <ul>
-  <li><strong>Revise from evidence instead of memory.</strong> <a href="background-nudge-as-data.html">background-nudge-as-data</a> proposes recording how far the plan was wrong, in seconds. That number is only useful if something can take a curve, apply the correction and write it back — which is exactly the headless path above.</li>
-  <li><strong>Curves get checked before they reach heat.</strong> Today a designed curve is only tested by roasting it.</li>
-  <li><strong>The machine facts stop living in a command file.</strong> They are currently prose in <code>~/.claude/commands/roast-design.md</code>, true only for as long as someone reads it.</li>
+<li><strong>Revise from evidence instead of memory.</strong> <a href="background-nudge-as-data.html">background-nudge-as-data</a> proposes recording how far the plan was wrong, in seconds. That number is only useful if something can take a curve, apply the correction and write it back — which is exactly the headless path above.</li>
+<li><strong>Curves get checked before they reach heat.</strong> Today a designed curve is only tested by roasting it.</li>
+<li><strong>The machine facts stop living in a command file.</strong> They are currently prose in <code>~/.claude/commands/roast-design.md</code>, true only for as long as someone reads it.</li>
 </ul>
-
-<h2>The thing to fix first is not code</h2>
-
+</div></details>
+<details id="the-thing-to-fix-first-is-not-code" open><summary>The thing to fix first is not code</summary>
+<div class="secbody">
 <div class="callout warn">
 <p><code>make_roast_curve.py</code> is <strong>the only tool that has ever produced a working curve for this roaster</strong>, and it sits in <code>~/Documents/Claude/Projects/roasting/</code> — outside git, unversioned, unbacked-up beyond Drive sync. Everything hard-won about this machine is in that file and in a markdown command beside it.</p>
 <p>Move it into this repository before any of the work above. It is a copy and a commit, and until it is done the roast-design capability is one deleted folder away from gone. See the decision.</p>
 </div>
-
-<h2>What was verified, and what was not</h2>
-
+</div></details>
+<details id="what-was-verified-and-what-was-not"><summary>What was verified, and what was not</summary>
+<div class="secbody">
 <ul>
-  <li><strong>Verified Aug 6, 2026:</strong> that <code>save_draft_profile</code>/<code>load_draft</code> open a <code>QFileDialog</code> as their first statement (<code>designer.py:2134</code>, <code>:2247</code>); that <code>export_background_alog(filename)</code> is a method on <code>DesignerData</code> (<code>:1001</code>, class at <code>:841</code>) and takes a path; that the factory defaults are now medians of 46 recorded roasts; and that <code>make_roast_curve.py</code> is 205 lines with a parametric RoR model and its own input validation.</li>
-  <li><strong>Verified Oct 26, 2026 (was "not verified"):</strong> the CLI exports a 110,946-byte profile with <code>QT_QPA_PLATFORM=offscreen</code> after the upstream merge. Without that variable it was not tried. <del>Not verified: that a headless <code>DesignerData</code> actually produces a loadable <code>.alog</code> without a Qt application existing. <code>export_background_alog</code> looks Qt-free, but the module imports Qt at the top, so constructing the class may still need a <code>QApplication</code>. <em>Test this before promising the CLI</em> — it decides whether step 2 is thin or awkward.</li>
-  <li><strong>Not verified:</strong> whether the two tools currently disagree about the same roast. Nobody has generated one curve both ways and diffed them. That is a half-hour job and it would either confirm the drift or retire this concern.</li>
-  <li><strong>Assumed:</strong> that the landmark model and the parametric model should converge rather than one replacing the other. They answer different questions — "hit these points" versus "decline this smoothly" — and the <code>/roast-design</code> command is emphatic that resampled curves are unreadable against a live roast. Converging the <em>validation</em> is clearly right; converging the <em>models</em> is not obviously right and is not proposed here.</li>
+<li><strong>Verified Aug 6, 2026:</strong> that <code>save_draft_profile</code>/<code>load_draft</code> open a <code>QFileDialog</code> as their first statement (<code>designer.py:2134</code>, <code>:2247</code>); that <code>export_background_alog(filename)</code> is a method on <code>DesignerData</code> (<code>:1001</code>, class at <code>:841</code>) and takes a path; that the factory defaults are now medians of 46 recorded roasts; and that <code>make_roast_curve.py</code> is 205 lines with a parametric RoR model and its own input validation.</li>
+<li><strong>Verified Oct 26, 2026 (was "not verified"):</strong> the CLI exports a 110,946-byte profile with <code>QT_QPA_PLATFORM=offscreen</code> after the upstream merge. Without that variable it was not tried. <del>Not verified: that a headless <code>DesignerData</code> actually produces a loadable <code>.alog</code> without a Qt application existing. <code>export_background_alog</code> looks Qt-free, but the module imports Qt at the top, so constructing the class may still need a <code>QApplication</code>. <em>Test this before promising the CLI</em> — it decides whether step 2 is thin or awkward.</del></li>
+<li><strong>Not verified:</strong> whether the two tools currently disagree about the same roast. Nobody has generated one curve both ways and diffed them. That is a half-hour job and it would either confirm the drift or retire this concern.</li>
+<li><strong>Assumed:</strong> that the landmark model and the parametric model should converge rather than one replacing the other. They answer different questions — "hit these points" versus "decline this smoothly" — and the <code>/roast-design</code> command is emphatic that resampled curves are unreadable against a live roast. Converging the <em>validation</em> is clearly right; converging the <em>models</em> is not obviously right and is not proposed here.</li>
 </ul>
+</div></details>
 
 </div>
-</body>
-</html>
+
+<script>
+(function(){
+  var header = document.getElementById('pagetop');
+  var rail   = header.querySelector('nav.rail');
+  var links  = Array.prototype.slice.call(rail.querySelectorAll('a'));
+  function measure(){ document.documentElement.style.setProperty('--hdr', header.offsetHeight + 'px'); }
+  measure();
+  if (window.ResizeObserver) new ResizeObserver(measure).observe(header); else window.addEventListener('resize', measure);
+  function reveal(el){ var d = el; while (d) { if (d.tagName === 'DETAILS') d.open = true; d = d.parentElement; } if (el.tagName === 'DETAILS') el.open = true; }
+  function goTo(id, push){
+    var el = document.getElementById(id); if (!el) return;
+    reveal(el); measure(); el.scrollIntoView({behavior:'smooth', block:'start'});
+    if (push && history.replaceState) history.replaceState(null, '', '#' + id);
+    setActive(id);
+  }
+  links.forEach(function(a){ a.addEventListener('click', function(e){ e.preventDefault(); goTo(a.getAttribute('href').slice(1), true); }); });
+  function setActive(id){ links.forEach(function(a){ a.classList.toggle('active', a.getAttribute('href') === '#' + id); }); }
+  header.querySelectorAll('button[data-all]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var open = b.getAttribute('data-all') === 'open';
+      document.querySelectorAll('details').forEach(function(d){ d.open = open; });
+      measure();
+    });
+  });
+  window.addEventListener('scroll', function(){ header.classList.toggle('scrolled', window.scrollY > 40); }, {passive:true});
+  var targets = links.map(function(a){ return document.getElementById(a.getAttribute('href').slice(1)); }).filter(Boolean);
+  function onScroll(){
+    var line = header.offsetHeight + 24, best = null, bestTop = -Infinity;
+    targets.forEach(function(el){ var t = el.getBoundingClientRect().top; if (t <= line && t > bestTop) { bestTop = t; best = el; } });
+    if (!best && targets.length) best = targets[0];
+    if (best) setActive(best.id);
+  }
+  window.addEventListener('scroll', onScroll, {passive:true}); onScroll();
+  function fromHash(){ if (location.hash.length > 1) goTo(location.hash.slice(1), false); }
+  fromHash(); window.addEventListener('hashchange', fromHash);
+})();
+</script>
+<script>
+/* collapsing a section from its stuck title leaves you below where it ended;
+   bring its title back into view. Not on Expand/Collapse all. */
+(function(){
+  var bulkUntil = 0;
+  document.querySelectorAll('button[data-all]').forEach(function(b){
+    b.addEventListener('click', function(){ bulkUntil = Date.now() + 400; }, true);
+  });
+  document.querySelectorAll('details').forEach(function(d){
+    d.addEventListener('toggle', function(){
+      if (d.open || Date.now() < bulkUntil) return;
+      var hdr = document.getElementById('pagetop').offsetHeight;
+      if (d.getBoundingClientRect().top < hdr) d.scrollIntoView({block:'start'});
+    });
+  });
+})();
+</script>
+
+</body></html>

@@ -1,235 +1,348 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Listening for pops, and teaching it to hear the subtle ones</title>
-  <meta name="spec-status" content="open" />
-  <meta name="spec-blocker" content="Oct 26, 2026 — Phase 0 needs the owner at the roaster for one recorded roast (hardware pass row 9). That is the only thing left between this spec and code: the retention decision is made, and Phase 0 is a gate — no code is written until a pop has been found in a recording." />
-  <meta name="spec-touches" content="tools/pop_listener/record.py tools/pop_listener/listenctl.py tools/pop_listener/detect.py tools/pop_listener/label.py tools/pop_listener/overlay.py tools/pop_listener/requirements.txt" />
-  <link rel="stylesheet" href="spec.css" />
-</head>
-<body>
-<div class="internal">Internal planning dashboard — <b>fork-only, never part of an upstream PR</b></div>
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Listening for pops, and teaching it to hear the subtle ones</title>
+<meta content="open" name="spec-status"/>
+<meta content="Oct 26, 2026 — Phase 0 needs the owner at the roaster for one recorded roast (hardware pass row 9). That is the only thing left between this spec and code: the retention decision is made, and Phase 0 is a gate — no code is written until a pop has been found in a recording." name="spec-blocker"/>
+<meta content="tools/pop_listener/record.py tools/pop_listener/listenctl.py tools/pop_listener/detect.py tools/pop_listener/label.py tools/pop_listener/overlay.py tools/pop_listener/requirements.txt" name="spec-touches"/>
+<style>
+:root{
+  --fg:#1a1a1a;--muted:#666;--line:#e2e2e2;--accent:#2b6cb0;--bg:#fff;--sum:#f5f6f8;
+  --warn:#b45309;--warnbg:#fffbeb;--ok:#15803d;--okbg:#f0fdf4;--stop:#b91c1c;--stopbg:#fef2f2;
+  --hdr:96px;
+}
+*{box-sizing:border-box}
+body{font:16px/1.55 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);margin:0}
+.wrap{max-width:940px;margin:0 auto;padding:0 22px 90px}
+header.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:14px 22px 0}
+header.top .hrow{max-width:896px;margin:0 auto;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1.doctitle{font-size:22px;margin:0;line-height:1.25}
+.stamp{font-size:12px;color:var(--muted);white-space:nowrap}
+.tools{margin-left:auto;display:flex;gap:6px;align-items:baseline}
+.tools button,.tools a.back{font:inherit;font-size:12px;border:1px solid var(--line);background:#fafafa;border-radius:6px;padding:4px 9px;cursor:pointer;color:var(--fg);text-decoration:none}
+.tools button:hover,.tools a.back:hover{background:#eef2f9;border-color:var(--accent)}
+nav.rail{max-width:896px;margin:0 auto;display:flex;gap:2px 14px;flex-wrap:wrap;padding:10px 0 9px;font-size:13px;overflow-x:auto}
+nav.rail a{color:var(--muted);text-decoration:none;white-space:nowrap;padding:2px 0;border-bottom:2px solid transparent}
+nav.rail a:hover{color:var(--accent)}
+nav.rail a.active{color:var(--accent);font-weight:600;border-bottom-color:var(--accent)}
+header.top.scrolled h1.doctitle{font-size:16px}
+header.top.scrolled{padding-top:9px}
+[id]{scroll-margin-top:calc(var(--hdr) + 10px)}
+.intro{color:var(--muted);font-size:14.5px;margin:20px 0 4px}
+.intro p{margin:0}
+.internal{font-size:12px;color:var(--muted);margin-top:12px}
+.rec{border:1px solid var(--line);border-left:4px solid var(--accent);background:var(--sum);border-radius:0 8px 8px 0;padding:14px 16px;margin:18px 0 6px}
+.rec .verdict{font-weight:700;font-size:17px;margin:0 0 4px}
+.rec.go{border-left-color:var(--ok);background:var(--okbg)}
+.rec p{margin:4px 0 0}
+h2.part{font-size:19px;border-top:2px solid var(--line);padding-top:16px;margin:34px 0 10px}
+details{border:1px solid var(--line);border-radius:8px;margin:8px 0;overflow:hidden}
+summary{cursor:pointer;padding:11px 14px;background:var(--sum);font-weight:600;list-style:none;font-size:15px}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"\25B8";display:inline-block;width:1em;color:var(--accent);transition:transform .15s}
+details[open]>summary::before{transform:rotate(90deg)}
+details[open]>summary{border-bottom:1px solid var(--line)}
+.secbody{padding:2px 16px 10px}
+.flag{background:var(--warnbg);border-left:3px solid var(--warn);padding:9px 13px;margin:10px 0;font-size:14.5px;border-radius:0 6px 6px 0}
+.stopflag{background:var(--stopbg);border-left:3px solid var(--stop);padding:9px 13px;margin:10px 0;font-size:14.5px;border-radius:0 6px 6px 0}
+.verified{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 6px;white-space:nowrap}
+.unverified{font-size:12px;color:var(--warn);border:1px solid var(--warn);border-radius:4px;padding:1px 6px;white-space:nowrap}
+.tablewrap{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:var(--sum)}
+code{background:#f0f1f3;padding:1px 5px;border-radius:4px;font-size:13px}
+pre{background:#f0f1f3;padding:10px 12px;border-radius:6px;overflow-x:auto;font-size:13px}
+pre code{background:none;padding:0}
+a{color:var(--accent)}
+.action{border:2px solid var(--accent);border-radius:8px;padding:13px 16px;margin:14px 0}
+.action .lbl{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);display:block;margin-bottom:3px}
+@media print{header.top{position:static;border-bottom:none}nav.rail,.tools{display:none}details{break-inside:avoid}details>summary{background:#fff}}
+</style>
+<style>
+h3{font-size:16px;margin:18px 0 6px} h4{margin:0 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.callout{border:1px solid var(--line);border-left:4px solid var(--accent);background:var(--sum);border-radius:0 8px 8px 0;padding:12px 16px;margin:12px 0}
+.callout.warn{border-left-color:var(--warn);background:var(--warnbg)}
+.callout.warn h4{color:var(--warn)}
+.callout p:last-child{margin-bottom:0}
+blockquote{margin:12px 0;padding:4px 16px;border-left:3px solid var(--line);color:var(--muted)}
+del{color:#8a8a8e}
+.meta{font-size:12.5px;color:var(--muted)}
+.overview{margin-top:6px}
+</style>
+<style>
+/* section titles stick under the header while you are inside the section,
+   so the collapse arrow is always one click away (owner, 28 Nov 2026) */
+details{overflow:visible}
+details>summary{position:sticky;top:var(--hdr);z-index:10;border-radius:7px}
+details[open]>summary{border-radius:7px 7px 0 0;box-shadow:0 1px 0 var(--line)}
+details>summary:hover{background:#eceef2}
+</style>
+
+</head><body>
+
+<header class="top" id="pagetop">
+  <div class="hrow">
+    <h1 class="doctitle">Listening for pops, and teaching it to hear the subtle ones</h1>
+    <span class="stamp">Opened 06 Aug 2026 · fork-only, never part of an upstream PR</span>
+    <span class="tools">
+      <a class="back" href="index.html">← Specs index</a>
+      <button type="button" data-all="open">Expand all</button>
+      <button type="button" data-all="close">Collapse all</button>
+    </span>
+  </div>
+  <nav class="rail" aria-label="Sections">
+    <a href="#overview">Overview</a>
+    <a href="#the-idea-worth-keeping">The idea worth keeping</a>
+    <a href="#why-pops-are-separable-at-all">Why pops are separable at…</a>
+    <a href="#how-the-ai-part-works-and-what-it-cannot">How the AI part works</a>
+    <a href="#whenever-it-s-roasting-and-the-microphon">"Whenever it's roasting"</a>
+    <a href="#proposed-ui">Proposed UI</a>
+    <a href="#the-claim-this-is-meant-to-test">The claim this is meant…</a>
+    <a href="#microphone-dedicated-near-the-drum-super">Microphone: dedicated (superseded)</a>
+    <a href="#phases">Phases</a>
+    <a href="#what-is-verified-and-what-is-not">What is verified</a>
+  </nav>
+</header>
+
 <div class="wrap">
 
-<p><a href="index.html">← Specs index</a></p>
-
-<h1>Listening for pops, and teaching it to hear the subtle ones</h1>
-
+<section class="overview" id="overview">
 <p class="lede">Record every roast, find the pops — including the quiet ones a fixed threshold misses — with a model trained on the owner's own labels, and keep them as an overlay on the saved roast curve. It measures, and — since Nov 28, 2026 — may ask the steering layer to hold or slide the followed curve; it never touches the burner. Phases 0–C touch no Artisan source: the recorder, detector and overlay all live in <code>tools/pop_listener/</code>.</p>
-
 <div class="callout">
 <h4>Owner decisions, Oct 26, 2026 — and what each one changed</h4>
 <ul>
-  <li><strong>Build it now.</strong> <em>"I'd like to have my Mac listen to the audio whenever it's roasting, to listen for popping sounds, because I want to reduce popping sounds."</em> This is the deliberate choice to spend the time that the Aug 7 blocker said it was waiting for, so the spec is un-parked. The goal is now explicit: <strong>reduce popping</strong> — popping is a defect to be measured down, not a milestone to be marked.</li>
-  <li><strong>Use AI, for the subtle ones.</strong> <em>"We would use AI to get better at listening for popping because even subtle cracks I want to hear."</em> Reverses this spec's "no machine learning for a first version" — see the superseded passage below for exactly how far the reversal reaches.</li>
-  <li><strong>CHARGE and DROP stay manual.</strong> <em>"I have to manually drop things, and I have to manually charge the nuts too."</em> The listener never marks either event. Your presses are its timestamps — and your pour and your dump are the two loudest sounds of every roast, so both windows are masked.</li>
-  <li><strong>Retention: the recommendation, as written.</strong> <em>"go with your retention recommendation."</em> Pop events stay in the saved profile forever; labelled clips stay forever as the training set; full recordings live in <code>~/Music/RoastAudio</code>, outside every synced folder, and are deleted after 60 days; no audio leaves the Mac. Phase A is no longer blocked on this.</li>
-  <li><strong><del>Overlay only, and kept.</del> Superseded by the owner, Nov 28, 2026</strong> — <em>"It needs to actually be able to modify the trajectory of artisan."</em> The listener may now ask for a steer — a hold or a slide of the followed curve — through the steering layer in <a href="steering-a-followed-curve.html">steering-a-followed-curve</a>. <strong>Precise scope:</strong> it still never touches the burner or the PID itself, and the overlay is still kept; what is withdrawn is "it never acts". Whether it steers by itself or proposes a steer the owner accepts is an open decision on that spec. The original wording, kept:  <em>"This is just an overlay of data that I want to keep."</em> Phase D's advisory nudge is withdrawn, and so is any question of the listener acting on the burner — it doesn't. The pops are written into the saved roast so they are there every time the profile is opened.</li>
+<li><strong>Build it now.</strong> <em>"I'd like to have my Mac listen to the audio whenever it's roasting, to listen for popping sounds, because I want to reduce popping sounds."</em> This is the deliberate choice to spend the time that the Aug 7 blocker said it was waiting for, so the spec is un-parked. The goal is now explicit: <strong>reduce popping</strong> — popping is a defect to be measured down, not a milestone to be marked.</li>
+<li><strong>Use AI, for the subtle ones.</strong> <em>"We would use AI to get better at listening for popping because even subtle cracks I want to hear."</em> Reverses this spec's "no machine learning for a first version" — see the superseded passage below for exactly how far the reversal reaches.</li>
+<li><strong>CHARGE and DROP stay manual.</strong> <em>"I have to manually drop things, and I have to manually charge the nuts too."</em> The listener never marks either event. Your presses are its timestamps — and your pour and your dump are the two loudest sounds of every roast, so both windows are masked.</li>
+<li><strong>Retention: the recommendation, as written.</strong> <em>"go with your retention recommendation."</em> Pop events stay in the saved profile forever; labelled clips stay forever as the training set; full recordings live in <code>~/Music/RoastAudio</code>, outside every synced folder, and are deleted after 60 days; no audio leaves the Mac. Phase A is no longer blocked on this.</li>
+<li><strong><del>Overlay only, and kept.</del> Superseded by the owner, Nov 28, 2026</strong> — <em>"It needs to actually be able to modify the trajectory of artisan."</em> The listener may now ask for a steer — a hold or a slide of the followed curve — through the steering layer in <a href="steering-a-followed-curve.html">steering-a-followed-curve</a>. <strong>Precise scope:</strong> it still never touches the burner or the PID itself, and the overlay is still kept; what is withdrawn is "it never acts". Whether it steers by itself or proposes a steer the owner accepts is an open decision on that spec. The original wording, kept:  <em>"This is just an overlay of data that I want to keep."</em> Phase D's advisory nudge is withdrawn, and so is any question of the listener acting on the burner — it doesn't. The pops are written into the saved roast so they are there every time the profile is opened.</li>
 </ul>
 </div>
-
-<h2>The idea worth keeping</h2>
-
+</section>
+<h2 class="part">Detail</h2>
+<details id="the-idea-worth-keeping" open><summary>The idea worth keeping</summary>
+<div class="secbody">
 <p>Most crack detectors are given a microphone and nothing else, so they spend their effort guessing what the machine sounds like. <strong>Artisan already knows.</strong> Heater, fan and drum percentages arrive on every sampling tick, straight from the Kaleido (<code>HP</code>, <code>FC</code>, <code>RC</code>), and every saved <code>.alog</code> keeps them as extra-device channels.</p>
-
 <p>So the noise model can be <em>conditioned on machine state</em>: fan at 60% has a known signature, and when the fan changes the expected noise changes with it — predictably, and a tick before the audio does. That converts the hard problem (blind source separation in a noisy room) into a much easier one (is this transient louder than what the fan at 60% and drum at 40% should sound like?).</p>
-
 <p>This survives the move to a learned model unchanged in spirit: <strong>machine state becomes input features</strong> alongside the audio, so the model learns "a click like this is a pop when the fan is at 60%" instead of rediscovering the fan from scratch.</p>
-
-<h2>Why pops are separable at all</h2>
-
+</div></details>
+<details id="why-pops-are-separable-at-all" open><summary>Why pops are separable at all</summary>
+<div class="secbody">
 <table>
-  <tr><th></th><th>Machine noise</th><th>A pop</th></tr>
-  <tr><td>Duration</td><td>Continuous</td><td>Impulsive — milliseconds</td></tr>
-  <tr><td>Spectrum</td><td>Narrow, tonal, stable (fan blade rate, drum rumble)</td><td>Broadband click</td></tr>
-  <tr><td>Over time</td><td>Stationary until an actuator changes</td><td>Sparse events, clustering into a rate</td></tr>
+<tr><th></th><th>Machine noise</th><th>A pop</th></tr>
+<tr><td>Duration</td><td>Continuous</td><td>Impulsive — milliseconds</td></tr>
+<tr><td>Spectrum</td><td>Narrow, tonal, stable (fan blade rate, drum rumble)</td><td>Broadband click</td></tr>
+<tr><td>Over time</td><td>Stationary until an actuator changes</td><td>Sparse events, clustering into a rate</td></tr>
 </table>
-
 <p><del>That difference is what onset detection exploits: track the spectral flux, subtract a running estimate of the stationary floor, and call the peaks. <strong>No machine learning is needed for a first version</strong>, and starting without it keeps the thing debuggable — a threshold you can see is worth more than a model you cannot.</del></p>
-
 <div class="callout warn">
 <h4>Superseded Oct 26, 2026 — by the owner, and how far it reaches</h4>
 <p>The owner wants subtle pops found, and a fixed threshold misses them by construction: a quiet pop under the fan sits below any threshold set high enough to ignore the fan. So a learned classifier is now in scope.</p>
 <p><strong>What did not change:</strong> spectral flux is still how candidates are found — set deliberately low, so it over-triggers and misses little, and the model decides which candidates are pops. It also stays as the <strong>baseline the model must beat</strong>. And the reason the old rule existed — debuggability — is kept by a different means: <strong>every detected pop links to its clip, so any count can be checked by ear</strong>, and every correction becomes a new training label.</p>
 </div>
-
-<h2>How the AI part works, and what it cannot do</h2>
-
+</div></details>
+<details id="how-the-ai-part-works-and-what-it-cannot" open><summary>How the AI part works, and what it cannot do</summary>
+<div class="secbody">
 <ol>
-  <li><strong>Candidates.</strong> Spectral-flux onsets against the state-conditioned floor, threshold set low. Each candidate becomes a 400 ms clip, tagged with the machine state at that moment read from the <code>.alog</code>.</li>
-  <li><strong>Labels — the real cost.</strong> The owner listens to candidate clips and marks <em>pop / crack / not / unsure</em>, with a spectrogram beside each one. The spectrogram matters: a click too quiet to hear is still a visible vertical stripe, and that is how "subtle" gets labelled at all. Hardest candidates first, so each label teaches the most. Expect a few hundred clips for a first model — roughly half an hour at the roaster's laptop, not a project.</li>
-  <li><strong>Model.</strong> A pretrained general-audio embedding model run locally, with a small classifier trained on those labels plus the machine state. Pretrained, because there will be hundreds of labels, not thousands, and a model trained from scratch needs thousands. Runs on the Mac; <strong>no audio leaves it</strong>.</li>
-  <li><strong>Proof it helps.</strong> Scored on <em>whole held-out roasts</em> — never clips held out from roasts it trained on, because neighbouring clips from one roast sound alike and leak the answer. <strong>Exit criterion for Phase B:</strong> across at least three held-out roasts, the model finds more of the pops the owner tagged subtle than the threshold does, at no more false pops per minute. If it does not, the threshold ships and the model does not — that is an answer, not a failure.</li>
+<li><strong>Candidates.</strong> Spectral-flux onsets against the state-conditioned floor, threshold set low. Each candidate becomes a 400 ms clip, tagged with the machine state at that moment read from the <code>.alog</code>.</li>
+<li><strong>Labels — the real cost.</strong> The owner listens to candidate clips and marks <em>pop / crack / not / unsure</em>, with a spectrogram beside each one. The spectrogram matters: a click too quiet to hear is still a visible vertical stripe, and that is how "subtle" gets labelled at all. Hardest candidates first, so each label teaches the most. Expect a few hundred clips for a first model — roughly half an hour at the roaster's laptop, not a project.</li>
+<li><strong>Model.</strong> A pretrained general-audio embedding model run locally, with a small classifier trained on those labels plus the machine state. Pretrained, because there will be hundreds of labels, not thousands, and a model trained from scratch needs thousands. Runs on the Mac; <strong>no audio leaves it</strong>.</li>
+<li><strong>Proof it helps.</strong> Scored on <em>whole held-out roasts</em> — never clips held out from roasts it trained on, because neighbouring clips from one roast sound alike and leak the answer. <strong>Exit criterion for Phase B:</strong> across at least three held-out roasts, the model finds more of the pops the owner tagged subtle than the threshold does, at no more false pops per minute. If it does not, the threshold ships and the model does not — that is an answer, not a failure.</li>
 </ol>
-
 <p><strong>Two limits no model gets past.</strong> It cannot recover a pop the microphone did not capture — <em>placement is the first lever, AI is the second</em>. And it can only learn what can be labelled from the recording; the spectrogram widens that, but a pop invisible in both sound and spectrogram cannot be taught.</p>
-
-<h2>"Whenever it's roasting" — and the microphone permission that rules out the obvious design</h2>
-
+</div></details>
+<details id="whenever-it-s-roasting-and-the-microphon" open><summary>"Whenever it's roasting" — and the microphone permission that rules out the obvious design</summary>
+<div class="secbody">
 <p>Artisan's alarms can already run a program, and the source confirms they fire at the right moments — <code>alarmtime == 9</code> (ON) fires as soon as sampling starts, and DROP fires once it is marked (<code>canvas.py:5297</code>). Two alarms are the trigger: <strong>ON → start</strong>, <strong>DROP + 60 s → stop</strong>.</p>
-
 <p><strong>But the recorder cannot be what the alarm launches.</strong> Verified Oct 26, 2026: <code>/Applications/Artisan.app</code> has <strong>no <code>NSMicrophoneUsageDescription</code></strong> in its Info.plist and no audio-input entitlement. macOS attributes microphone access for anything Artisan spawns to Artisan itself, so a recorder launched from an alarm would be refused the mic — inferred from how macOS handles a missing usage string, not yet observed.</p>
-
 <p>So the split is:</p>
 <ul>
-  <li><code>record.py</code> — a long-lived recorder with its <strong>own</strong> microphone permission, granted once. It records only when told to.</li>
-  <li><code>listenctl.py start|stop</code> — what the alarms run. It never touches the mic; it only signals the recorder over a local socket.</li>
-  <li><strong>Backstop:</strong> the recorder stops itself after 90 minutes, because a roast ended with OFF and no DROP would otherwise record until someone noticed.</li>
+<li><code>record.py</code> — a long-lived recorder with its <strong>own</strong> microphone permission, granted once. It records only when told to.</li>
+<li><code>listenctl.py start|stop</code> — what the alarms run. It never touches the mic; it only signals the recorder over a local socket.</li>
+<li><strong>Backstop:</strong> the recorder stops itself after 90 minutes, because a roast ended with OFF and no DROP would otherwise record until someone noticed.</li>
 </ul>
-
 <p><strong>The manual CHARGE and DROP do real work here.</strong> The listener reads them and never writes them. The window around each is masked from pop counting, because pouring nuts in and dumping them out are louder than any pop. And the CHARGE pour is a <strong>clock anchor</strong>: a loud, sharp event at a mark the owner made by hand, which lines the audio file up against the profile's timeline to within a sample.</p>
-
 <p><strong>Alarm sets replace the whole table when loaded.</strong> Phase A adds its two alarms to whatever table is installed rather than loading a set over it, so the owner's existing alarms survive.</p>
-
-<h2>Proposed UI</h2>
-
+</div></details>
+<details id="proposed-ui" open><summary>Proposed UI</summary>
+<div class="secbody">
 <p><del>Two additions. A strip under the roast curve, and a small panel. Both live; neither steals space when the feature is off.</del> <strong>Superseded Oct 26, 2026:</strong> the owner wants an overlay on the curve, kept with the roast. Pops are written into the saved <code>.alog</code> as events after the roast, so they appear whenever the profile is reopened — in Artisan as it is today, with no source change. Showing them <em>live</em> during the roast would touch <code>main.py</code>, which five specs already contend for; that is a later option, not part of this spec.</p>
-
 <h3>The kept overlay — a saved roast, reopened</h3>
-
 <div style="background:#141416;border:1px solid #3a3a3c;border-radius:10px;padding:14px 16px;margin:12px 0;font-family:-apple-system,Segoe UI,sans-serif">
-  <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px">
-    <strong style="color:#e8e8ea;font-size:.95rem">#41 · Oct 30 · bay nut 12–13 mm</strong>
-    <span style="color:#7ec97e;font-size:.78rem">● pops counted · model v3 · signal clear</span>
-  </div>
-
-  <svg viewBox="0 0 620 150" style="width:100%;height:auto;display:block">
-    <rect x="42" y="8" width="16" height="112" fill="#6b4a26" opacity=".45"/>
-    <text x="40" y="132" fill="#e0a44a" font-size="8" font-family="sans-serif">pour</text>
-    <rect x="566" y="8" width="16" height="112" fill="#6b4a26" opacity=".45"/>
-    <text x="562" y="132" fill="#e0a44a" font-size="8" font-family="sans-serif">dump</text>
-
-    <line x1="42" y1="120" x2="612" y2="120" stroke="#4a4a4e" stroke-width="1"/>
-    <text x="4" y="60" fill="#8a8a8e" font-size="9" font-family="sans-serif">BT</text>
-
-    <polyline points="58,108 100,104 160,96 220,84 280,70 340,56 400,44 460,34 520,26 566,22"
-              fill="none" stroke="#d84a5a" stroke-width="2"/>
-
-    <g fill="#f2c14e">
-      <circle cx="232" cy="81" r="3.2"/><circle cx="251" cy="77" r="3.2"/>
-      <circle cx="263" cy="74" r="3.2"/><circle cx="290" cy="67" r="3.2"/>
-      <circle cx="318" cy="61" r="3.2"/><circle cx="371" cy="50" r="3.2"/>
-    </g>
-    <g fill="none" stroke="#f2c14e" stroke-width="1.3">
-      <circle cx="198" cy="88" r="3.2"/><circle cx="214" cy="85" r="3.2"/>
-      <circle cx="241" cy="79" r="3.2"/><circle cx="276" cy="71" r="3.2"/>
-      <circle cx="304" cy="64" r="3.2"/><circle cx="337" cy="57" r="3.2"/>
-      <circle cx="352" cy="54" r="3.2"/><circle cx="394" cy="45" r="3.2"/>
-      <circle cx="430" cy="39" r="3.2"/>
-    </g>
-
-    <line x1="198" y1="8" x2="198" y2="124" stroke="#c8c8cc" stroke-width="1" stroke-dasharray="3,2"/>
-    <text x="202" y="18" fill="#c8c8cc" font-size="9" font-family="sans-serif">first pop 4:12 · 214°F</text>
-
-    <text x="42" y="145" fill="#8a8a8e" font-size="9" font-family="sans-serif">CHARGE 0:00</text>
-    <text x="300" y="145" fill="#8a8a8e" font-size="9" font-family="sans-serif">8:00</text>
-    <text x="536" y="145" fill="#8a8a8e" font-size="9" font-family="sans-serif">DROP 17:40</text>
-  </svg>
-
-  <div style="display:flex;flex-wrap:wrap;gap:22px;margin-top:12px;padding-top:11px;border-top:1px solid #3a3a3c;font-size:.82rem;color:#c8c8cc">
-    <span><span style="color:#f2c14e">●</span> pops <strong style="color:#fff">6</strong></span>
-    <span><span style="color:#f2c14e">○</span> subtle <strong style="color:#fff">9</strong> <span style="color:#8a8a8e">(threshold missed 7)</span></span>
-    <span>first pop <strong style="color:#fff">4:12 · 214°F</strong></span>
-    <span>click any pop to hear it</span>
-  </div>
+<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px">
+<strong style="color:#e8e8ea;font-size:.95rem">#41 · Oct 30 · bay nut 12–13 mm</strong>
+<span style="color:#7ec97e;font-size:.78rem">● pops counted · model v3 · signal clear</span>
+</div>
+<svg style="width:100%;height:auto;display:block" viewbox="0 0 620 150">
+<rect fill="#6b4a26" height="112" opacity=".45" width="16" x="42" y="8"></rect>
+<text fill="#e0a44a" font-family="sans-serif" font-size="8" x="40" y="132">pour</text>
+<rect fill="#6b4a26" height="112" opacity=".45" width="16" x="566" y="8"></rect>
+<text fill="#e0a44a" font-family="sans-serif" font-size="8" x="562" y="132">dump</text>
+<line stroke="#4a4a4e" stroke-width="1" x1="42" x2="612" y1="120" y2="120"></line>
+<text fill="#8a8a8e" font-family="sans-serif" font-size="9" x="4" y="60">BT</text>
+<polyline fill="none" points="58,108 100,104 160,96 220,84 280,70 340,56 400,44 460,34 520,26 566,22" stroke="#d84a5a" stroke-width="2"></polyline>
+<g fill="#f2c14e">
+<circle cx="232" cy="81" r="3.2"></circle><circle cx="251" cy="77" r="3.2"></circle>
+<circle cx="263" cy="74" r="3.2"></circle><circle cx="290" cy="67" r="3.2"></circle>
+<circle cx="318" cy="61" r="3.2"></circle><circle cx="371" cy="50" r="3.2"></circle>
+</g>
+<g fill="none" stroke="#f2c14e" stroke-width="1.3">
+<circle cx="198" cy="88" r="3.2"></circle><circle cx="214" cy="85" r="3.2"></circle>
+<circle cx="241" cy="79" r="3.2"></circle><circle cx="276" cy="71" r="3.2"></circle>
+<circle cx="304" cy="64" r="3.2"></circle><circle cx="337" cy="57" r="3.2"></circle>
+<circle cx="352" cy="54" r="3.2"></circle><circle cx="394" cy="45" r="3.2"></circle>
+<circle cx="430" cy="39" r="3.2"></circle>
+</g>
+<line stroke="#c8c8cc" stroke-dasharray="3,2" stroke-width="1" x1="198" x2="198" y1="8" y2="124"></line>
+<text fill="#c8c8cc" font-family="sans-serif" font-size="9" x="202" y="18">first pop 4:12 · 214°F</text>
+<text fill="#8a8a8e" font-family="sans-serif" font-size="9" x="42" y="145">CHARGE 0:00</text>
+<text fill="#8a8a8e" font-family="sans-serif" font-size="9" x="300" y="145">8:00</text>
+<text fill="#8a8a8e" font-family="sans-serif" font-size="9" x="536" y="145">DROP 17:40</text>
+</svg>
+<div style="display:flex;flex-wrap:wrap;gap:22px;margin-top:12px;padding-top:11px;border-top:1px solid #3a3a3c;font-size:.82rem;color:#c8c8cc">
+<span><span style="color:#f2c14e">●</span> pops <strong style="color:#fff">6</strong></span>
+<span><span style="color:#f2c14e">○</span> subtle <strong style="color:#fff">9</strong> <span style="color:#8a8a8e">(threshold missed 7)</span></span>
+<span>first pop <strong style="color:#fff">4:12 · 214°F</strong></span>
+<span>click any pop to hear it</span>
+</div>
 </div>
 <p style="font-size:.8rem;color:#8a8a8e">Numbers are illustrative. The real design commitments are: pops sit <em>on</em> the BT curve where they happened; subtle pops are drawn differently from clear ones and carry how many the threshold alone would have missed, so the model's contribution is visible rather than taken on trust; the masked pour and dump windows are shown, not silently dropped.</p>
-
 <h3>The unhappy states, which is where the design is decided</h3>
-
 <div style="background:#141416;border:1px solid #6b4a26;border-radius:10px;padding:12px 16px;margin:10px 0;font-family:-apple-system,Segoe UI,sans-serif;color:#e8e8ea">
-  <strong style="font-size:.9rem">Pop listener</strong>
-  <span style="color:#e0a44a;font-size:.78rem;float:right">▲ model not trained yet</span>
-  <p style="margin:.5rem 0 0;font-size:.83rem;color:#c8c8cc">Showing threshold detections only. Subtle pops are not being found yet — this is the baseline, labelled as such. The recording is kept, so this roast will be re-counted when a model exists.</p>
+<strong style="font-size:.9rem">Pop listener</strong>
+<span style="color:#e0a44a;font-size:.78rem;float:right">▲ model not trained yet</span>
+<p style="margin:.5rem 0 0;font-size:.83rem;color:#c8c8cc">Showing threshold detections only. Subtle pops are not being found yet — this is the baseline, labelled as such. The recording is kept, so this roast will be re-counted when a model exists.</p>
 </div>
-
 <div style="background:#141416;border:1px solid #6b4a26;border-radius:10px;padding:12px 16px;margin:10px 0;font-family:-apple-system,Segoe UI,sans-serif;color:#e8e8ea">
-  <strong style="font-size:.9rem">Pop listener</strong>
-  <span style="color:#e0a44a;font-size:.78rem;float:right">▲ noise floor not learned</span>
-  <p style="margin:.5rem 0 0;font-size:.83rem;color:#c8c8cc">Counting is off. Run one empty preheat at the fan and drum settings you roast at, and the floor is learned in about a minute. Until then the roast is still <em>recorded</em> — nothing is lost, and it can be analysed afterwards.</p>
+<strong style="font-size:.9rem">Pop listener</strong>
+<span style="color:#e0a44a;font-size:.78rem;float:right">▲ noise floor not learned</span>
+<p style="margin:.5rem 0 0;font-size:.83rem;color:#c8c8cc">Counting is off. Run one empty preheat at the fan and drum settings you roast at, and the floor is learned in about a minute. Until then the roast is still <em>recorded</em> — nothing is lost, and it can be analysed afterwards.</p>
 </div>
-
 <div style="background:#141416;border:1px solid #6b4a26;border-radius:10px;padding:12px 16px;margin:10px 0;font-family:-apple-system,Segoe UI,sans-serif;color:#e8e8ea">
-  <strong style="font-size:.9rem">Pop listener</strong>
-  <span style="color:#e0a44a;font-size:.78rem;float:right">▲ signal buried · 3 dB over floor</span>
-  <p style="margin:.5rem 0 0;font-size:.83rem;color:#c8c8cc">No count was written for this stretch. Likely causes: fan above 80%, the mic has moved, or something else in the room is loud. <strong>The count is suppressed rather than guessed</strong> — a wrong pop count is worse than none, because it will be believed.</p>
+<strong style="font-size:.9rem">Pop listener</strong>
+<span style="color:#e0a44a;font-size:.78rem;float:right">▲ signal buried · 3 dB over floor</span>
+<p style="margin:.5rem 0 0;font-size:.83rem;color:#c8c8cc">No count was written for this stretch. Likely causes: fan above 80%, the mic has moved, or something else in the room is loud. <strong>The count is suppressed rather than guessed</strong> — a wrong pop count is worse than none, because it will be believed.</p>
 </div>
-
 <div style="background:#141416;border:1px solid #3a3a3c;border-radius:10px;padding:12px 16px;margin:10px 0;font-family:-apple-system,Segoe UI,sans-serif;color:#e8e8ea">
-  <strong style="font-size:.9rem">Pop listener</strong>
-  <span style="color:#8a8a8e;font-size:.78rem;float:right">○ off</span>
-  <p style="margin:.5rem 0 0;font-size:.83rem;color:#c8c8cc">Not recording. Nothing is captured and no audio leaves this machine.</p>
+<strong style="font-size:.9rem">Pop listener</strong>
+<span style="color:#8a8a8e;font-size:.78rem;float:right">○ off</span>
+<p style="margin:.5rem 0 0;font-size:.83rem;color:#c8c8cc">Not recording. Nothing is captured and no audio leaves this machine.</p>
 </div>
-
 <p>The rules the mockups make concrete, and they matter more than the layout:</p>
 <ul>
-  <li><strong>Recording and counting are separate.</strong> Audio is captured even when detection cannot run, because a recording can be re-counted later and a missed roast cannot. This matters more now: every recording made before the model exists becomes training data afterwards.</li>
-  <li><strong>Suppress rather than guess.</strong> When the signal is buried, write no number. A plausible wrong count gets trusted and acted on.</li>
-  <li><strong>Every pop is auditable by ear.</strong> The replacement for "a threshold you can see".</li>
-  <li><strong>Off means off.</strong> A microphone in a workplace needs an unambiguous off state. Recording happens only between ON and DROP, never otherwise.</li>
-  <li><strong>It never acts on the machine.</strong> Overlay only, by the owner's word.</li>
+<li><strong>Recording and counting are separate.</strong> Audio is captured even when detection cannot run, because a recording can be re-counted later and a missed roast cannot. This matters more now: every recording made before the model exists becomes training data afterwards.</li>
+<li><strong>Suppress rather than guess.</strong> When the signal is buried, write no number. A plausible wrong count gets trusted and acted on.</li>
+<li><strong>Every pop is auditable by ear.</strong> The replacement for "a threshold you can see".</li>
+<li><strong>Off means off.</strong> A microphone in a workplace needs an unambiguous off state. Recording happens only between ON and DROP, never otherwise.</li>
+<li><strong>It never acts on the machine.</strong> Overlay only, by the owner's word.</li>
 </ul>
-
-<h2>The claim this is meant to test</h2>
-
+</div></details>
+<details id="the-claim-this-is-meant-to-test" open><summary>The claim this is meant to test</summary>
+<div class="secbody">
 <blockquote><p>"You want to minimise crackling — too much moisture, so we extend the drying."</p></blockquote>
-
 <p>Mechanically plausible: pop vigour comes from steam pressure, so wetter material should pop harder. But <strong>it is a hypothesis about this product on this machine, and it has never been measured</strong> — which is precisely what makes it worth instrumenting. The owner's goal of <em>reducing</em> popping needs this answered first: you cannot tell whether a change to drying reduced popping without a pop count from before and after.</p>
-
 <p>The roast log is already half of the experiment. <code>Humidity %</code> is recorded for <strong>15 of 31 roasts, ranging 10.1–12.7%</strong> (as of Aug 6, 2026), alongside soak/cure duration and drying method. What is missing is any measure of popping. The notes get close — <em>"popping at 216°F"</em>, <em>"popping at 226°F"</em>, <em>"too large a batch; popping at 216°F"</em> — the observation is already being made by hand, in prose, unquantified.</p>
-
 <p>So Phase C's real output is not a feature; it is <strong>a column</strong> — pops per roast, first-pop temperature, and pops during drying, sitting beside humidity. Once that exists for a dozen roasts, the hypothesis is either visible or it is not.</p>
-
 <p><em>Complication worth stating up front:</em> the owner's notes record <strong>two crack ranges — 217–218 °F and 228–231 °F</strong>, and the roast log separately records <strong>popping at 216 °F and 226 °F</strong>. Whether "popping" and "cracking" are one acoustic event or two — steam bursting a wet nut versus the nut itself fracturing — is unknown, and the owner uses the words interchangeably ("popping sounds", "even subtle cracks"). So <strong>labels keep them apart</strong>: pop, crack, or can't tell. If they turn out to sound the same, merging labels later is free; if they are different and were labelled as one, the model learns a blur and the "reduce popping" measurement counts the wrong thing.</p>
-
 <div class="callout">
 <h4>Decided by the owner, Nov 28, 2026 — <strong>the Mac's built-in microphone</strong>. This section recommended against it.</h4>
 <p>Owner: <em>"we are using mac mic"</em></p>
 <p><strong>The recommendation below is superseded, not deleted.</strong> Its reasoning still holds — distance from the drum is the first thing that buries a quiet pop, and no model recovers what never reached the microphone. What changes is the conclusion: the built-in mic is the instrument, and the way to pay down the distance problem is <em>placement</em> (the MacBook as close to the drum as is safe — never on a hot surface, never in the exhaust), not extra hardware.</p>
 <p><strong>Consequences elsewhere in this spec:</strong></p>
 <ul>
-  <li>The Phase 0 gate no longer ends in "buy the USB mic". If the first recording shows nothing, move the MacBook closer and record once more. If that also shows nothing, the question returns to the owner — buying a mic would reopen this decision, so it is not done by default.</li>
-  <li>The detector should be tuned for a distant, room-facing capsule from the start, which makes the subtle-pop model in Phase B more important, not less.</li>
+<li>The Phase 0 gate no longer ends in "buy the USB mic". If the first recording shows nothing, move the MacBook closer and record once more. If that also shows nothing, the question returns to the owner — buying a mic would reopen this decision, so it is not done by default.</li>
+<li>The detector should be tuned for a distant, room-facing capsule from the start, which makes the subtle-pop model in Phase B more important, not less.</li>
 </ul>
 </div>
-
-<h2><del>Microphone: dedicated, near the drum</del> — superseded Nov 28, 2026</h2>
+</div></details>
+<details id="microphone-dedicated-near-the-drum-super" open><summary><del>Microphone: dedicated, near the drum</del> — superseded Nov 28, 2026</summary>
+<div class="secbody">
 <p><strong>Decided</strong>, and more firmly now that subtle pops are the point: not the Mac's built-in microphone, which sits metres from the drum aimed at the room — distance alone buries a quiet pop under fan noise, and no model can recover what never reached the mic. A cheap USB mic clamped near the drum head is the requirement. The only owner-facing part is buying one, which is a purchase rather than a design decision.</p>
 <p><strong>Corrected Oct 26, 2026:</strong> this section previously said <em>"macOS applies automatic gain control"</em> to the built-in mic, as fact. That was never verified, and plain AVFoundation capture is not obviously subject to it. The decision stands on distance; the AGC claim is downgraded to <em>unverified</em>. Verified today: the only input on this Mac is <strong>MacBook Pro Microphone</strong> (ffmpeg <code>avfoundation</code> device <code>:0</code>) — no USB mic has been connected yet.</p>
-
-<h2>Phases</h2>
-
+</div></details>
+<details id="phases" open><summary>Phases</summary>
+<div class="secbody">
 <h3>0 — Can a pop be found in a recording at all? (owner at the roaster)</h3>
 <p>The test this spec has always said comes before any code, adapted to the owner's own setup: the MacBook itself, placed as close to the drum as is safe — never on a hot surface or in the exhaust — recording one ordinary roast. In Terminal, at ON (the first run asks for microphone permission):</p>
 <pre><code>mkdir -p ~/Music/RoastAudio &amp;&amp; ffmpeg -f avfoundation -i ":0" -ac 1 -ar 48000 -t 3600 ~/Music/RoastAudio/phase0-$(date +%Y%m%d-%H%M).flac</code></pre>
 <p>Press <code>q</code> after DROP. Note roughly when you heard pops. Then Claude renders a spectrogram, pulls candidate clicks, and plays you ten of them.</p>
 <p><strong>Gate.</strong> Pops visible in the spectrogram or audible in the clips → Phase A. <del>Nothing there → buy the USB mic, clamp it at the drum head, repeat.</del> <em>(Superseded Nov 28, 2026 — owner chose the Mac mic.)</em> Nothing there → move the MacBook closer and record once more; still nothing → back to the owner. Still nothing → close this spec rather than build it. This is hardware pass row 9.</p>
-
 <h3>A — Record whenever it's roasting</h3>
 <p><code>record.py</code> and <code>listenctl.py</code> as described above, plus the two alarms added to the installed table. Learns the noise fingerprint from the empty preheat between ON and CHARGE, at whatever fan and drum settings are running, since those are the noise. Writes one audio file per roast, named to match the profile. Retention is decided (Oct 26, 2026, above): full recordings go to <code>~/Music/RoastAudio</code> and <code>record.py</code> deletes any older than 60 days on start; labelled clips are moved out of that folder by <code>label.py</code> so the purge never touches the training set.</p>
-
 <h3>B — Detect, label, learn</h3>
 <p><code>detect.py</code> (candidates and the threshold baseline), <code>label.py</code> (a local labelling page: play, spectrogram, one key per label), and the model, as described above. Its own <code>requirements.txt</code> in <code>tools/pop_listener/</code> — verified Oct 26, 2026 that neither <code>.venv313</code> nor the bridge's venv has <code>torch</code>, <code>onnxruntime</code> or <code>sklearn</code>, and these must not go into Artisan's <code>src/requirements.txt</code>. Exit criterion is the held-out-roast comparison against the baseline.</p>
-
 <h3>C — Keep it</h3>
 <p><code>overlay.py</code> writes the pops into the saved <code>.alog</code> as events after the roast, backing up the original first, and adds the pop columns to the roast log. <strong>Check one thing before committing to the representation:</strong> how dozens of pop events render on a real reopened profile — event labels may clutter where markers would not. Test on one saved roast first.</p>
-
 <h3><del>D — Only if C shows a correlation</del></h3>
 <p><del>Relate crack density to drying. Even then, advisory: surface "crack onset is 40 s earlier and denser than your reference — consider extending drying" and let the operator act.</del> <strong>Withdrawn Oct 26, 2026 by the owner</strong> — <em>"just an overlay of data that I want to keep."</em> The correlation can still be read straight off the log columns from Phase C; nothing will compute or surface a recommendation. The reasoning that kept D advisory-only — a wrong recommendation gets acted on — is the reason not to bring it back without asking.</p>
-
-<h2>What is verified, and what is not</h2>
-
+</div></details>
+<details id="what-is-verified-and-what-is-not"><summary>What is verified, and what is not</summary>
+<div class="secbody">
 <ul>
-  <li><strong>Verified Oct 26, 2026:</strong> still no audio input anywhere in <code>src/artisanlib/</code> (no <code>QAudioInput</code>, <code>QAudioSource</code>, <code>QMediaCaptureSession</code>, <code>pyaudio</code>, <code>sounddevice</code>, <code>AVAudio</code>); <code>Artisan.app</code> has no <code>NSMicrophoneUsageDescription</code> and no audio-input entitlement; the only input device is the built-in microphone (ffmpeg device <code>:0</code>); <code>ffmpeg</code> is installed, <code>sox</code> is not; no ML libraries in either venv; no roast audio exists anywhere on this Mac, so Phase 0 has never been run.</li>
-  <li><strong>Read from source, not observed:</strong> that ON and DROP alarms fire as described (<code>canvas.py:5297</code>, against <code>b18e2679c</code>).</li>
-  <li><strong>Inferred, not observed:</strong> that a recorder spawned by Artisan would be refused the mic. One run settles it; the split design is right whichever way it comes out, since a recorder that outlives Artisan is wanted anyway.</li>
-  <li><strong>Not verified — and this is the risk that would kill it:</strong> that pops are audible over this machine at all. Phase 0 exists to find out before any code is written.</li>
-  <li><strong>Unknown:</strong> bay nut pop acoustics. Everything published on roast crack detection is about coffee, and two temperature ranges suggest this product does not behave like coffee.</li>
-  <li><strong>Unverified:</strong> whether the roasting folder actually syncs to Google Drive. The owner says it does; the Drive mirror under <code>My Drive/laurelate/Claude/Projects/roasting/</code> holds only four files and no <code>Logs/</code>, but a "Computers" backup is not visible locally. The retention recommendation keeps audio outside that folder so the answer does not matter.</li>
+<li><strong>Verified Oct 26, 2026:</strong> still no audio input anywhere in <code>src/artisanlib/</code> (no <code>QAudioInput</code>, <code>QAudioSource</code>, <code>QMediaCaptureSession</code>, <code>pyaudio</code>, <code>sounddevice</code>, <code>AVAudio</code>); <code>Artisan.app</code> has no <code>NSMicrophoneUsageDescription</code> and no audio-input entitlement; the only input device is the built-in microphone (ffmpeg device <code>:0</code>); <code>ffmpeg</code> is installed, <code>sox</code> is not; no ML libraries in either venv; no roast audio exists anywhere on this Mac, so Phase 0 has never been run.</li>
+<li><strong>Read from source, not observed:</strong> that ON and DROP alarms fire as described (<code>canvas.py:5297</code>, against <code>b18e2679c</code>).</li>
+<li><strong>Inferred, not observed:</strong> that a recorder spawned by Artisan would be refused the mic. One run settles it; the split design is right whichever way it comes out, since a recorder that outlives Artisan is wanted anyway.</li>
+<li><strong>Not verified — and this is the risk that would kill it:</strong> that pops are audible over this machine at all. Phase 0 exists to find out before any code is written.</li>
+<li><strong>Unknown:</strong> bay nut pop acoustics. Everything published on roast crack detection is about coffee, and two temperature ranges suggest this product does not behave like coffee.</li>
+<li><strong>Unverified:</strong> whether the roasting folder actually syncs to Google Drive. The owner says it does; the Drive mirror under <code>My Drive/laurelate/Claude/Projects/roasting/</code> holds only four files and no <code>Logs/</code>, but a "Computers" backup is not visible locally. The retention recommendation keeps audio outside that folder so the answer does not matter.</li>
 </ul>
+</div></details>
 
 </div>
-</body>
-</html>
+
+<script>
+(function(){
+  var header = document.getElementById('pagetop');
+  var rail   = header.querySelector('nav.rail');
+  var links  = Array.prototype.slice.call(rail.querySelectorAll('a'));
+  function measure(){ document.documentElement.style.setProperty('--hdr', header.offsetHeight + 'px'); }
+  measure();
+  if (window.ResizeObserver) new ResizeObserver(measure).observe(header); else window.addEventListener('resize', measure);
+  function reveal(el){ var d = el; while (d) { if (d.tagName === 'DETAILS') d.open = true; d = d.parentElement; } if (el.tagName === 'DETAILS') el.open = true; }
+  function goTo(id, push){
+    var el = document.getElementById(id); if (!el) return;
+    reveal(el); measure(); el.scrollIntoView({behavior:'smooth', block:'start'});
+    if (push && history.replaceState) history.replaceState(null, '', '#' + id);
+    setActive(id);
+  }
+  links.forEach(function(a){ a.addEventListener('click', function(e){ e.preventDefault(); goTo(a.getAttribute('href').slice(1), true); }); });
+  function setActive(id){ links.forEach(function(a){ a.classList.toggle('active', a.getAttribute('href') === '#' + id); }); }
+  header.querySelectorAll('button[data-all]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var open = b.getAttribute('data-all') === 'open';
+      document.querySelectorAll('details').forEach(function(d){ d.open = open; });
+      measure();
+    });
+  });
+  window.addEventListener('scroll', function(){ header.classList.toggle('scrolled', window.scrollY > 40); }, {passive:true});
+  var targets = links.map(function(a){ return document.getElementById(a.getAttribute('href').slice(1)); }).filter(Boolean);
+  function onScroll(){
+    var line = header.offsetHeight + 24, best = null, bestTop = -Infinity;
+    targets.forEach(function(el){ var t = el.getBoundingClientRect().top; if (t <= line && t > bestTop) { bestTop = t; best = el; } });
+    if (!best && targets.length) best = targets[0];
+    if (best) setActive(best.id);
+  }
+  window.addEventListener('scroll', onScroll, {passive:true}); onScroll();
+  function fromHash(){ if (location.hash.length > 1) goTo(location.hash.slice(1), false); }
+  fromHash(); window.addEventListener('hashchange', fromHash);
+})();
+</script>
+<script>
+/* collapsing a section from its stuck title leaves you below where it ended;
+   bring its title back into view. Not on Expand/Collapse all. */
+(function(){
+  var bulkUntil = 0;
+  document.querySelectorAll('button[data-all]').forEach(function(b){
+    b.addEventListener('click', function(){ bulkUntil = Date.now() + 400; }, true);
+  });
+  document.querySelectorAll('details').forEach(function(d){
+    d.addEventListener('toggle', function(){
+      if (d.open || Date.now() < bulkUntil) return;
+      var hdr = document.getElementById('pagetop').offsetHeight;
+      if (d.getBoundingClientRect().top < hdr) d.scrollIntoView({block:'start'});
+    });
+  });
+})();
+</script>
+
+</body></html>
