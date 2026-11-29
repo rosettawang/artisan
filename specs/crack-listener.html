@@ -2,8 +2,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Listening for pops, and teaching it to hear the subtle ones</title>
 <meta name="spec-status" content="open" />
-<meta name="spec-blocker" content="Oct 26, 2026 — Phase 0 needs the owner at the roaster for one recorded roast (hardware pass row 9). That is the only thing left between this spec and code: the retention decision is made, and Phase 0 is a gate — no code is written until a pop has been found in a recording." />
-<meta name="spec-touches" content="tools/pop_listener/record.py tools/pop_listener/listenctl.py tools/pop_listener/detect.py tools/pop_listener/label.py tools/pop_listener/overlay.py tools/pop_listener/requirements.txt" />
+<meta name="spec-blocker" content="Nov 29, 2026 — Phase 0 still needs the owner at the roaster for one recorded roast (hardware pass row 9); no code is written until a pop has been found in a recording. Not paused with the fork: the listener is now its own Mac app (~/Documents/pop-listener) and its takeover lives in the artisan-mcp bridge, neither of which is fork code. The takeover additionally waits on the first-ever bridge write to the physical roaster, done on an empty drum with the owner present (Phase T1)." />
+<meta name="spec-decision" content="When the listener hears pops mid-roast, does the bridge take over by itself, or propose the takeover for the owner to accept with one press? Recommended: build it able to act alone, ship it on one-press accept, and switch to automatic once Phase C shows the pops it hears actually predict what we think. Does not block Phases 0-C or T1." />
+<meta name="spec-decision" content="What should a takeover do first: hold the curve target (the bridge stops passing Artisan's TS and sends a lower one; the machine's own heat loop does the rest), or full manual (auto-heat off, heater % set directly, as the owner described)? Recommended: build both, with full manual as the lever the owner asked for and target-hold as the gentler first step the reflex tries. Does not block until Phase T2." />
+<meta name="spec-touches" content="~/Documents/pop-listener/ ~/Documents/artisan-mcp/artisan_mcp/bridge.py ~/Documents/artisan-mcp/artisan_mcp/safety.py ~/Documents/artisan-mcp/artisan_mcp/mcp_server.py" />
 <style>
 :root{
   --fg:#1a1a1a;--muted:#666;--line:#e2e2e2;--accent:#2b6cb0;--bg:#fff;--sum:#f5f6f8;
@@ -83,7 +85,7 @@ details>summary:hover{background:#eceef2}
 <header class="top" id="pagetop">
   <div class="hrow">
     <h1 class="doctitle">Listening for pops, and teaching it to hear the subtle ones</h1>
-    <span class="stamp">Opened 06 Aug 2026 · fork-only, never part of an upstream PR</span>
+    <span class="stamp">Opened 06 Aug 2026 · outside the fork since 29 Nov 2026 · never part of an upstream PR</span>
     <span class="tools">
       <a class="back" href="index.html">← Specs index</a>
       <button type="button" data-all="open">Expand all</button>
@@ -97,6 +99,7 @@ details>summary:hover{background:#eceef2}
     <a href="#how-the-ai-part-works-and-what-it-cannot">How the AI part works</a>
     <a href="#whenever-it-s-roasting-and-the-microphon">"Whenever it's roasting"</a>
     <a href="#proposed-ui">Proposed UI</a>
+    <a href="#acting-on-what-it-hears">Acting on what it hears</a>
     <a href="#the-claim-this-is-meant-to-test">The claim this is meant…</a>
     <a href="#microphone-dedicated-near-the-drum-super">Microphone: dedicated (superseded)</a>
     <a href="#phases">Phases</a>
@@ -107,15 +110,20 @@ details>summary:hover{background:#eceef2}
 <div class="wrap">
 
 <section class="overview" id="overview">
-<p class="lede">Record every roast, find the pops — including the quiet ones a fixed threshold misses — with a model trained on the owner's own labels, and keep them as an overlay on the saved roast curve. It measures, and — since Nov 28, 2026 — may ask the steering layer to hold or slide the followed curve; it never touches the burner. Phases 0–C touch no Artisan source: the recorder, detector and overlay all live in <code>tools/pop_listener/</code>.</p>
+<p class="lede">A separate Mac app that records every roast, finds the pops — including the quiet ones a fixed threshold misses — with a model trained on the owner's own labels, keeps them as an overlay on the saved roast, and, to minimise popping, can have the MCP bridge take the heat over from Artisan's PID for a moment and hand it back. Nothing here is fork code: the app lives in <code>~/Documents/pop-listener</code>, the takeover in <code>~/Documents/artisan-mcp</code>, and both work with the official Artisan 5.0.0.</p>
 <div class="callout">
+<h4>Owner decisions, Nov 29, 2026</h4>
+<ul>
+<li><strong>Its own window — its own Mac app.</strong> Asked <em>"can we make it a separate window how should we do that"</em>, the owner chose a standalone app in its own folder, <code>~/Documents/pop-listener</code>, over a page in the web designer. It gets its own microphone permission (which Artisan.app cannot give it), Artisan's ON and DROP alarms start and stop it, and it is untouched by the fork pause the same day. This moves the code out of <code>tools/pop_listener/</code> in this repo; the file layout below is unchanged otherwise.</li>
+<li><strong>It acts on the roast, through the MCP.</strong> <em>"You'll have to be able to modify ongoing roasts depending on what this app hears."</em> and <em>"should this be part of the MCP? You'll have to be able to switch your PID control to manual temporarily to make adjustments when you hear pops, because you actually want to minimize pops."</em> Yes: the takeover is built into the artisan-mcp bridge, which already sits on the wire between Artisan and the roaster. See <a href="#acting-on-what-it-hears">Acting on what it hears</a>. <strong>This supersedes the Nov 28 scope below</strong> (“it never touches the burner or the PID itself”), which assumed steering through the fork's Artisan commands — no longer available now that roasts run on official Artisan.</li>
+</ul>
 <h4>Owner decisions, Oct 26, 2026 — and what each one changed</h4>
 <ul>
 <li><strong>Build it now.</strong> <em>"I'd like to have my Mac listen to the audio whenever it's roasting, to listen for popping sounds, because I want to reduce popping sounds."</em> This is the deliberate choice to spend the time that the Aug 7 blocker said it was waiting for, so the spec is un-parked. The goal is now explicit: <strong>reduce popping</strong> — popping is a defect to be measured down, not a milestone to be marked.</li>
 <li><strong>Use AI, for the subtle ones.</strong> <em>"We would use AI to get better at listening for popping because even subtle cracks I want to hear."</em> Reverses this spec's "no machine learning for a first version" — see the superseded passage below for exactly how far the reversal reaches.</li>
 <li><strong>CHARGE and DROP stay manual.</strong> <em>"I have to manually drop things, and I have to manually charge the nuts too."</em> The listener never marks either event. Your presses are its timestamps — and your pour and your dump are the two loudest sounds of every roast, so both windows are masked.</li>
 <li><strong>Retention: the recommendation, as written.</strong> <em>"go with your retention recommendation."</em> Pop events stay in the saved profile forever; labelled clips stay forever as the training set; full recordings live in <code>~/Music/RoastAudio</code>, outside every synced folder, and are deleted after 60 days; no audio leaves the Mac. Phase A is no longer blocked on this.</li>
-<li><strong><del>Overlay only, and kept.</del> Superseded by the owner, Nov 28, 2026</strong> — <em>"It needs to actually be able to modify the trajectory of artisan."</em> The listener may now ask for a steer — a hold or a slide of the followed curve — through the steering layer in <a href="steering-a-followed-curve.html">steering-a-followed-curve</a>. <strong>Precise scope:</strong> it still never touches the burner or the PID itself, and the overlay is still kept; what is withdrawn is "it never acts". Whether it steers by itself or proposes a steer the owner accepts is an open decision on that spec. The original wording, kept:  <em>"This is just an overlay of data that I want to keep."</em> Phase D's advisory nudge is withdrawn, and so is any question of the listener acting on the burner — it doesn't. The pops are written into the saved roast so they are there every time the profile is opened.</li>
+<li><strong><del>Overlay only, and kept.</del> Superseded by the owner, Nov 28, 2026 — and its "never touches the burner" scope superseded again Nov 29 (above)</strong> — <em>"It needs to actually be able to modify the trajectory of artisan."</em> The listener may now ask for a steer — a hold or a slide of the followed curve — through the steering layer in <a href="steering-a-followed-curve.html">steering-a-followed-curve</a>. <strong>Precise scope:</strong> it still never touches the burner or the PID itself, and the overlay is still kept; what is withdrawn is "it never acts". Whether it steers by itself or proposes a steer the owner accepts is an open decision on that spec. The original wording, kept:  <em>"This is just an overlay of data that I want to keep."</em> Phase D's advisory nudge is withdrawn, and so is any question of the listener acting on the burner — it doesn't. The pops are written into the saved roast so they are there every time the profile is opened.</li>
 </ul>
 </div>
 </section>
@@ -237,6 +245,33 @@ details>summary:hover{background:#eceef2}
 <li><strong>It never acts on the machine.</strong> Overlay only, by the owner's word.</li>
 </ul>
 </div></details>
+<details id="acting-on-what-it-hears" open><summary>Acting on what it hears — a temporary takeover in the MCP bridge</summary>
+<div class="secbody">
+<p><strong>Recommendation: the listener hears, the bridge acts, Claude supervises.</strong> Three parts, each doing the one thing it is placed to do.</p>
+<ul>
+<li><strong>The listener app</strong> sends the bridge a small message per detection — time, confidence, pop or crack — over the bridge's existing local socket (<code>~/.artisan-mcp/control.sock</code>). It never writes to the roaster.</li>
+<li><strong>The bridge</strong> runs the takeover. It is the right place because it is already on the wire: Artisan reaches the Kaleido over WebSocket at <code>ws://127.0.0.1:8765</code> and the bridge relays every frame to <code>/dev/cu.usbserial-0001</code> (verified Nov 29, 2026 in <code>~/.artisan-mcp/daemon.log</code> and the installed settings, <code>Device.kaleidoSerial = 0</code>, <code>Device.kaleidoPort = 8765</code>). It already holds the arming window, the heater ceiling, the step limit, the airflow interlock and <code>emergency_stop</code>. Official Artisan has no outside command for "PID off"; the wire is the only lever that does not need the fork.</li>
+<li><strong>Claude, through the MCP,</strong> arms it, watches the roast and the pops, can start or end a takeover by hand, and tunes the rule between roasts. Claude is <em>not</em> the reflex: a turn takes seconds to tens of seconds, and pops call for a response within a few seconds. The rule in the bridge is fast and the same every time; Claude decides what the rule should be.</li>
+</ul>
+<h3>What "switch the PID to manual" means on this machine</h3>
+<p>Read from the bridge's frame capture of Nov 29, 2026: Artisan's PID runs on the <em>machine</em>. Artisan sends a target (<code>TS</code>) about every 1.5 s, and the Kaleido's own auto-heat (<code>AH:1</code>) moves the heater to reach it. So a takeover is:</p>
+<ol>
+<li><strong>Take:</strong> the bridge stops forwarding Artisan's <code>TS</code>, <code>HP</code> and <code>AH</code> writes, answering each with the machine's current state so Artisan's request is satisfied and nothing in Artisan errors. Artisan keeps reading temperatures and keeps recording.</li>
+<li><strong>Adjust:</strong> either hold a lower target (send its own <code>TS</code>) or go fully manual (<code>AH 0</code>, then <code>HP</code> directly) — the open decision at the top. Every write passes the existing Guard limits.</li>
+<li><strong>Hand back:</strong> after a hold time, or when pops stop, the bridge resumes forwarding. <strong>The trap</strong> found in <a href="steering-a-followed-curve.html">steering-a-followed-curve</a> applies here too: Artisan's plan clock never stopped, so its first target after hand-back is wherever the curve is <em>now</em>, possibly well above BT, and the machine will push hard to catch up, which can bring the pops straight back. So hand-back ramps: the bridge limits how fast the forwarded target may rise above current BT for a set time.</li>
+</ol>
+<p><strong>Always ends.</strong> A takeover has a maximum length; losing the listener, losing Artisan, the arm window expiring, or DROP all end it by handing back (or, at DROP, by doing nothing — <code>pidOffDROP</code> already cuts the heat). <code>emergency_stop</code> overrides everything.</p>
+<p><strong>Artisan won't show it.</strong> During a takeover Artisan's PID still believes it is following the curve. The listener window and the MCP status say "taken over", and the bridge marks the start and end as events in the saved roast, so the record shows where the heat was not Artisan's.</p>
+<h3>The rule, first draft</h3>
+<p>Pops are moisture flashing to steam; the lever is to slow the rate of rise while it escapes. First draft, to be tuned against labelled roasts, not trusted: <em>N</em> pops within 20 s → take over, drop the target 5 °F below current BT (or heater down one step), hold 45 s, then hand back with the ramp. Every number here is a placeholder until Phase C has data.</p>
+<h3>Safety — the same rules, nothing relaxed</h3>
+<ul>
+<li><strong>Armed only, owner watching.</strong> No takeover unless the bridge is armed, and arming is the owner's act at the roaster. No unattended heat, ever.</li>
+<li><strong>Acknowledged is not observed.</strong> This machine reports no <code>HS</code>; a takeover's "heater lowered" means the machine acknowledged a command. The window says so.</li>
+<li><strong>The first write ever.</strong> No bridge write has gone to the physical roaster — the August writes in <code>audit.log</code> all went to the simulator (sid 1/16). Artisan's own writes have, through the bridge, since this morning. The first bridge write is Phase T1, on an empty drum.</li>
+<li><strong>Artisan now depends on the bridge.</strong> With <code>kaleidoSerial = 0</code>, Artisan cannot reach the roaster unless the bridge daemon is running. Worth knowing on a roast day.</li>
+</ul>
+</div></details>
 <details id="the-claim-this-is-meant-to-test" open><summary>The claim this is meant to test</summary>
 <div class="secbody">
 <blockquote><p>"You want to minimise crackling — too much moisture, so we extend the drying."</p></blockquote>
@@ -273,8 +308,10 @@ details>summary:hover{background:#eceef2}
 <p><code>detect.py</code> (candidates and the threshold baseline), <code>label.py</code> (a local labelling page: play, spectrogram, one key per label), and the model, as described above. Its own <code>requirements.txt</code> in <code>tools/pop_listener/</code> — verified Oct 26, 2026 that neither <code>.venv313</code> nor the bridge's venv has <code>torch</code>, <code>onnxruntime</code> or <code>sklearn</code>, and these must not go into Artisan's <code>src/requirements.txt</code>. Exit criterion is the held-out-roast comparison against the baseline.</p>
 <h3>C — Keep it</h3>
 <p><code>overlay.py</code> writes the pops into the saved <code>.alog</code> as events after the roast, backing up the original first, and adds the pop columns to the roast log. <strong>Check one thing before committing to the representation:</strong> how dozens of pop events render on a real reopened profile — event labels may clutter where markers would not. Test on one saved roast first.</p>
+<h3>T — The takeover (artisan-mcp, after Phase C for the automatic part)</h3>
+<p><strong>T1, owner at the roaster, empty drum, bridge armed:</strong> start a takeover by hand from Claude, hold a lower target for 30 s, go manual for 30 s, hand back, and watch the panel. This is the first bridge write to the physical roaster, and the only proof that the takeover does what this page says. <strong>T2:</strong> the listener's pops trigger it, on one-press accept. <strong>T3:</strong> automatic, if the owner chooses it once Phase C shows the pops predict what we think. Tests in <code>artisan-mcp/tests</code> run every step against the simulator first; none of them can say what the burner did.</p>
 <h3><del>D — Only if C shows a correlation</del></h3>
-<p><del>Relate crack density to drying. Even then, advisory: surface "crack onset is 40 s earlier and denser than your reference — consider extending drying" and let the operator act.</del> <strong>Withdrawn Oct 26, 2026 by the owner</strong> — <em>"just an overlay of data that I want to keep."</em> The correlation can still be read straight off the log columns from Phase C; nothing will compute or surface a recommendation. The reasoning that kept D advisory-only — a wrong recommendation gets acted on — is the reason not to bring it back without asking.</p>
+<p><del>Relate crack density to drying. Even then, advisory: surface "crack onset is 40 s earlier and denser than your reference — consider extending drying" and let the operator act.</del> <strong>Withdrawn Oct 26, 2026 by the owner</strong> — <em>"just an overlay of data that I want to keep."</em> The correlation can still be read straight off the log columns from Phase C; nothing will compute or surface a recommendation. The reasoning that kept D advisory-only — a wrong recommendation gets acted on — is the reason not to bring it back without asking. <em>The owner did bring acting back, Nov 29, 2026 — as Phase T above, a reflex on the heat, not a computed recommendation. The caution still applies: that is why T ships on one-press accept.</em></p>
 </div></details>
 <details id="what-is-verified-and-what-is-not"><summary>What is verified, and what is not</summary>
 <div class="secbody">
