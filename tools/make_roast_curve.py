@@ -266,15 +266,20 @@ def main() -> None:
     d['beans'] = f'Bay nut - dried; parametric curve, DROP {a.target:g}F'
     shape = (f'RoR set by bean temperature ({a.ror_knots}). ' if a.ror_knots else
              f'Parametric curve: RoR declines linearly to {a.end_ror:g} F/min at DROP. ')
+    # The leading tag is how roastdesigner.com recognises a generated curve and
+    # opens it view-only: its landmark editor would flatten this shape to a
+    # straight line between CHARGE and DROP (measured Nov 29, 2026).
     d['roastingnotes'] = (
-        shape +
-        'Keep Air at 50% -- Air 90% stalled batch #24 for 10 minutes. Curve continues past '
+        '[make_roast_curve] ' + shape +
+        'Air high to start, Drum low (owner, Nov 29, 2026); Air back to 50 after the start. '
+        'Pair high Air with a steady burner -- Air 90% under the PID stalled batch #24 for 10 '
+        'minutes. Never raise Air mid-roast. Curve continues past '
         'DROP so SV never stops climbing. The machine cut AH by itself at BT 331F once, so '
         'expect to need MANUAL burner above ~330F. pidOffDROP=True: marking DROP cuts heat at once.')
     d['specialevents'] = [0, drop]
     d['specialeventstype'] = [4, 4]
     d['specialeventsvalue'] = [0, 0]
-    d['specialeventsStrings'] = ['CHARGE: Air 50, Drum 40 - do NOT raise Air', f'DROP {a.target:g}F']
+    d['specialeventsStrings'] = ['CHARGE: Air high, Drum low; steady burner', f'DROP {a.target:g}F']
     for k in ('alarmflag', 'alarmguard', 'alarmnegguard', 'alarmtime', 'alarmoffset', 'alarmcond',
               'alarmsource', 'alarmtemperature', 'alarmaction', 'alarmbeep', 'alarmstrings'):
         d[k] = []
