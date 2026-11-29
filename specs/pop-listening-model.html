@@ -5,6 +5,7 @@
 <meta name="spec-blocker" content="Nov 29, 2026 — nothing blocks Phase 1: it runs on roast #31's recording, already on disk. Phases 2–3 each need the owner's labels from more roasts, a few minutes after each." />
 <meta name="spec-touches" content="~/Documents/pop-listener/pop_listener.py ~/Documents/pop-listener/model/ ~/Documents/pop-listener/label.py" />
 <meta name="spec-decision" content="Until Phase 1 is measured, should a heat cut need 3 heard pops in 3 s instead of 2? Recommended: yes — on #31 the hand-tuned detector suggested 28 bursts in 90 s around the popping, some of them talking, and a false cut stalls a roast. Your own Pop press still cuts at once. Does not block." />
+<meta name="spec-decision" content="Put a microphone at the drum (a USB mic, or an iPhone propped near it) instead of the MacBook's own? Recommended: yes, as an experiment for one roast -- on Nov 29 neither the CNN nor a hand-made 3-6 kHz rule found any of 6 unseen presses, and the likeliest reason is that pops barely reach a laptop microphone over the fan. This would partly reverse the Nov 28 choice of the Mac mic. Does not block labelling." />
 <meta name="spec-decision" content="Keep labelled clips of your talking as training data (forever, on this Mac only)? Recommended: yes — the model can only learn that talking is not a pop from examples of your talking; the alternative keeps only their spectrogram numbers, which works less well. Does not block Phase 1." />
 <style>
 :root{
@@ -94,6 +95,7 @@ details>summary:hover{background:#eceef2}
   </div>
   <nav class="rail" aria-label="Sections">
     <a href="#overview">Overview</a>
+    <a href="#merlin-result">The Merlin-style model</a>
     <a href="#what-31-taught">What roast #31 taught</a>
     <a href="#whats-wrong-now">What is wrong today</a>
     <a href="#labels">Your presses as labels</a>
@@ -119,6 +121,14 @@ details>summary:hover{background:#eceef2}
 </div>
 </section>
 <h2 class="part">Detail</h2>
+
+<details id="merlin-result" open><summary>The Merlin-style model, built Nov 29, 2026 — and why it does not work yet</summary>
+<div class="secbody">
+<p>The owner: <em>"build the merlin style model"</em>, after asking how Merlin (the bird app) does it. Built in <code>~/Documents/pop-listener/model/</code>: <code>popnet.py</code> turns audio into one-second log-mel pictures (64 bands, 300 Hz–16 kHz, minus a 2-second running median so the fan and drum drop out) and scores them with a ~25,000-parameter convolutional network; <code>train.py</code> treats each Pop press as a bag of pictures from 5.0 s to 0.3 s before it (presses are late, and bringing the window forward takes a second) and requires only that one picture in the bag score high; negatives are the preheat, the cold start of #31, and the two stretches the owner said she heard no pops, plus any Not pop clicks. Whole recordings are held out for the check.</p>
+<p><strong>Result: it memorises and does not generalise.</strong> Trained on #31's 8 presses it scores all 8 at 1.00 — and finds <strong>0 of the 6</strong> presses in the held-out recording (10:41, BT 248–259 °F), scoring them no higher than silence. A hand-made rule on the 3–6 kHz band, the strongest difference found earlier, also found 0 of 6 at any threshold that kept false alarms near zero. The earlier band finding was a difference in <em>averages</em> over windows, not a per-pop signature.</p>
+<p><strong>Why, most likely:</strong> (1) only two bursts of popping in the training data — 8 presses, but really 2 events; (2) the MacBook's microphone is far from the drum, and pops may barely rise above the fan at that distance — the owner hears them, the microphone may not; (3) presses mark "popping is going on", not one pop. Merlin works because it learned from a vast library of calls experts marked one by one, recorded close enough to hear them.</p>
+<p><strong>What would change it:</strong> one roast with a microphone at the drum (decision above); <strong>Listen</strong> on the window's markers to hear whether pops are audible in the recording at all; more roasts with ⌘P on every pop. <code>train.py</code> re-runs in about a minute; the model goes into the window only once it finds held-out presses. Until then the window keeps its hand-tuned markers — useful as things to click <strong>Not pop</strong> on.</p>
+</div></details>
 
 <details id="what-31-taught" open><summary>What roast #31 taught — five kinds of sound</summary>
 <div class="secbody">
