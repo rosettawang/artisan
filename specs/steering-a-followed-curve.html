@@ -1,9 +1,9 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Steering a roast that is following a curve</title>
-<meta name="spec-status" content="open" />
+<meta name="spec-status" content="blocked" />
 <meta name="spec-touches" content="src/artisanlib/steering.py src/artisanlib/mcp_server.py" />
-<meta name="spec-blocker" content="Nov 28, 2026 — nothing has been built. The first exercise of any steer needs the owner at the roaster with an empty drum (hardware pass row 11); the levers themselves already exist in Artisan and need no code to try by hand." />
+<meta name="spec-blocker" content="Nov 29, 2026 -- PARKED by the owner: &quot;i actually want to stop working on the fork for now and use the web designer and roast on latest artisan&quot;. Nothing here is worked until the owner resumes the fork. Where it stood before the pause: Nov 28, 2026 — nothing has been built. The first exercise of any steer needs the owner at the roaster with an empty drum (hardware pass row 11); the levers themselves already exist in Artisan and need no code to try by hand." />
 <meta name="spec-decision" content="Should the pop listener steer by itself, or propose a steer the owner accepts with one press? Recommended: build it able to steer, default it to one-press accept, and let the owner flip it to automatic once crack-listener Phase C shows pops actually predict what we think they predict. Does not block the steering layer." />
 <meta name="spec-decision" content="Lower the background move step from 60? The one spin box drives all four directions, so on this install one press of Up raises the whole plan by 60 °F and the PID chases it. Recommended: set it to 10 now (a setting, instantly reversible), and split it into separate time and temperature steps in code later. Does not block." />
 <style>
