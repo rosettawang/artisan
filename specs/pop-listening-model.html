@@ -1,0 +1,245 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Making the pop listener hear this roastery</title>
+<meta name="spec-status" content="open" />
+<meta name="spec-blocker" content="Nov 29, 2026 — nothing blocks Phase 1: it runs on roast #31's recording, already on disk. Phases 2–3 each need the owner's labels from more roasts, a few minutes after each." />
+<meta name="spec-touches" content="~/Documents/pop-listener/pop_listener.py ~/Documents/pop-listener/model/ ~/Documents/pop-listener/label.py" />
+<meta name="spec-decision" content="Until Phase 1 is measured, should a heat cut need 3 heard pops in 3 s instead of 2? Recommended: yes — on #31 the hand-tuned detector suggested 28 bursts in 90 s around the popping, some of them talking, and a false cut stalls a roast. Your own Pop press still cuts at once. Does not block." />
+<meta name="spec-decision" content="Keep labelled clips of your talking as training data (forever, on this Mac only)? Recommended: yes — the model can only learn that talking is not a pop from examples of your talking; the alternative keeps only their spectrogram numbers, which works less well. Does not block Phase 1." />
+<style>
+:root{
+  --fg:#1a1a1a;--muted:#666;--line:#e2e2e2;--accent:#2b6cb0;--bg:#fff;--sum:#f5f6f8;
+  --warn:#b45309;--warnbg:#fffbeb;--ok:#15803d;--okbg:#f0fdf4;--stop:#b91c1c;--stopbg:#fef2f2;
+  --hdr:96px;
+}
+*{box-sizing:border-box}
+body{font:16px/1.55 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg);margin:0}
+.wrap{max-width:940px;margin:0 auto;padding:0 22px 90px}
+header.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:14px 22px 0}
+header.top .hrow{max-width:896px;margin:0 auto;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1.doctitle{font-size:22px;margin:0;line-height:1.25}
+.stamp{font-size:12px;color:var(--muted);white-space:nowrap}
+.tools{margin-left:auto;display:flex;gap:6px;align-items:baseline}
+.tools button,.tools a.back{font:inherit;font-size:12px;border:1px solid var(--line);background:#fafafa;border-radius:6px;padding:4px 9px;cursor:pointer;color:var(--fg);text-decoration:none}
+.tools button:hover,.tools a.back:hover{background:#eef2f9;border-color:var(--accent)}
+nav.rail{max-width:896px;margin:0 auto;display:flex;gap:2px 14px;flex-wrap:wrap;padding:10px 0 9px;font-size:13px;overflow-x:auto}
+nav.rail a{color:var(--muted);text-decoration:none;white-space:nowrap;padding:2px 0;border-bottom:2px solid transparent}
+nav.rail a:hover{color:var(--accent)}
+nav.rail a.active{color:var(--accent);font-weight:600;border-bottom-color:var(--accent)}
+header.top.scrolled h1.doctitle{font-size:16px}
+header.top.scrolled{padding-top:9px}
+[id]{scroll-margin-top:calc(var(--hdr) + 10px)}
+.intro{color:var(--muted);font-size:14.5px;margin:20px 0 4px}
+.intro p{margin:0}
+.internal{font-size:12px;color:var(--muted);margin-top:12px}
+.rec{border:1px solid var(--line);border-left:4px solid var(--accent);background:var(--sum);border-radius:0 8px 8px 0;padding:14px 16px;margin:18px 0 6px}
+.rec .verdict{font-weight:700;font-size:17px;margin:0 0 4px}
+.rec.go{border-left-color:var(--ok);background:var(--okbg)}
+.rec p{margin:4px 0 0}
+h2.part{font-size:19px;border-top:2px solid var(--line);padding-top:16px;margin:34px 0 10px}
+details{border:1px solid var(--line);border-radius:8px;margin:8px 0;overflow:hidden}
+summary{cursor:pointer;padding:11px 14px;background:var(--sum);font-weight:600;list-style:none;font-size:15px}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"\25B8";display:inline-block;width:1em;color:var(--accent);transition:transform .15s}
+details[open]>summary::before{transform:rotate(90deg)}
+details[open]>summary{border-bottom:1px solid var(--line)}
+.secbody{padding:2px 16px 10px}
+.flag{background:var(--warnbg);border-left:3px solid var(--warn);padding:9px 13px;margin:10px 0;font-size:14.5px;border-radius:0 6px 6px 0}
+.stopflag{background:var(--stopbg);border-left:3px solid var(--stop);padding:9px 13px;margin:10px 0;font-size:14.5px;border-radius:0 6px 6px 0}
+.verified{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 6px;white-space:nowrap}
+.unverified{font-size:12px;color:var(--warn);border:1px solid var(--warn);border-radius:4px;padding:1px 6px;white-space:nowrap}
+.tablewrap{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:var(--sum)}
+code{background:#f0f1f3;padding:1px 5px;border-radius:4px;font-size:13px}
+pre{background:#f0f1f3;padding:10px 12px;border-radius:6px;overflow-x:auto;font-size:13px}
+pre code{background:none;padding:0}
+a{color:var(--accent)}
+.action{border:2px solid var(--accent);border-radius:8px;padding:13px 16px;margin:14px 0}
+.action .lbl{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);display:block;margin-bottom:3px}
+@media print{header.top{position:static;border-bottom:none}nav.rail,.tools{display:none}details{break-inside:avoid}details>summary{background:#fff}}
+</style>
+<style>
+h3{font-size:16px;margin:18px 0 6px} h4{margin:0 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.callout{border:1px solid var(--line);border-left:4px solid var(--accent);background:var(--sum);border-radius:0 8px 8px 0;padding:12px 16px;margin:12px 0}
+.callout.warn{border-left-color:var(--warn);background:var(--warnbg)}
+.callout.warn h4{color:var(--warn)}
+.callout p:last-child{margin-bottom:0}
+blockquote{margin:12px 0;padding:4px 16px;border-left:3px solid var(--line);color:var(--muted)}
+del{color:#8a8a8e}
+.meta{font-size:12.5px;color:var(--muted)}
+.overview{margin-top:6px}
+</style>
+<style>
+/* section titles stick under the header while you are inside the section,
+   so the collapse arrow is always one click away (owner, 28 Nov 2026) */
+details{overflow:visible}
+details>summary{position:sticky;top:var(--hdr);z-index:10;border-radius:7px}
+details[open]>summary{border-radius:7px 7px 0 0;box-shadow:0 1px 0 var(--line)}
+details>summary:hover{background:#eceef2}
+</style>
+
+</head><body>
+
+<header class="top" id="pagetop">
+  <div class="hrow">
+    <h1 class="doctitle">Making the pop listener hear this roastery</h1>
+    <span class="stamp">Opened 29 Nov 2026 · from roast #31 · outside the fork</span>
+    <span class="tools">
+      <a class="back" href="index.html">← Specs index</a>
+      <button type="button" data-all="open">Expand all</button>
+      <button type="button" data-all="close">Collapse all</button>
+    </span>
+  </div>
+  <nav class="rail" aria-label="Sections">
+    <a href="#overview">Overview</a>
+    <a href="#what-31-taught">What roast #31 taught</a>
+    <a href="#whats-wrong-now">What is wrong today</a>
+    <a href="#labels">Your presses as labels</a>
+    <a href="#phases">Phases</a>
+    <a href="#measuring">How we know it is better</a>
+    <a href="#verified">What is verified</a>
+  </nav>
+</header>
+
+<div class="wrap">
+<p><a href="index.html">← Specs index</a></p>
+
+<section class="overview" id="overview">
+<p class="lede">The pop window now cuts the heat when it hears pops, so what it counts as a pop matters. Roast #31 — recorded with the owner working beside the roaster, talking, with the fan at 90–100 % and the drum turning — shows what a pop, a voice, the machine and the room each look like here. This spec turns that into a better listener: fix the hand-tuned detector now, then train a small model on the owner's own presses.</p>
+<div class="callout">
+<h4>Recommendation</h4>
+<p><strong>Fix the detector's noise floor and shape tests first, on #31's recording, before any learning.</strong> Today's detector is miscalibrated in a way the recording makes obvious (below), and fixing it needs no new data. Then use the owner's Pop presses — late and in clusters — as <em>weak</em> labels, add a ten-minute labelling page after a roast, and train a small classifier that also knows the roast's temperature and heater. Hold whole roasts out to test it. The measure that matters most is <strong>false heat cuts per roast</strong>: a missed pop costs a little popping, a false cut stalls a batch.</p>
+</div>
+<div class="callout">
+<h4>Owner request, Nov 29, 2026</h4>
+<p><em>"Now that you've heard what the roast sounds like in my workflow (because I'll be working next to it, talking, and the fan and the drum make noise), now you know that, so you can maybe make the listening model a little better. You can write a spec on that."</em> Earlier the same roast: <em>"You'll have to discern other noises from the popping because there's a lot of fan noise, and the drum rotates. I'll identify when there's a pop."</em> and <em>"You also have to ignore whenever I'm talking into my laptop and other noises."</em></p>
+</div>
+</section>
+<h2 class="part">Detail</h2>
+
+<details id="what-31-taught" open><summary>What roast #31 taught — five kinds of sound</summary>
+<div class="secbody">
+<p>From <code>~/Music/RoastAudio/roast-20261129-102620.flac</code> (7.9 min, MacBook Pro microphone), lined up with the bridge's frame log on the same clock. Times are seconds into that recording; it started at 10:26:20.</p>
+<table>
+<tr><th>Sound</th><th>What it looks like</th><th>How to tell it from a pop</th></tr>
+<tr><td><strong>Pops</strong></td><td>Thin vertical lines from about 2 kHz to 20 kHz, one or two frames (10–20 ms) wide. Sparse before ~195 s, then steady and getting denser — at BT ≈ 200 °F, about <strong>20 s before the owner's first press</strong>. They kept coming after the heater went to 0 % at 245 s, while BT went on rising from stored heat.</td><td>—</td></tr>
+<tr><td><strong>Talking</strong></td><td>Striped, harmonic energy below ~3 kHz lasting seconds, with short hiss bursts (s, t) reaching higher. Clearly visible at 24–26, 49–52, 65–83, 219–222, 257–259 and 268–269 s.</td><td>Lasts; lives low; harmonic. A pop is one frame wide and broad. The hiss bursts are the hard part.</td></tr>
+<tr><td><strong>Fan and drum</strong></td><td>Steady bands below ~2.5 kHz and an even wash above. Hidden well by subtracting the per-frequency floor. No drum knock was visible at 40 % drum speed.</td><td>Steady; the floor removes it.</td></tr>
+<tr><td><strong>The machine changing state</strong></td><td>Broad smears several seconds long when Artisan stopped and restarted and the cooling switched (236–242 s), and steps in the hum when the fan went from 90 to 100 %.</td><td>Seconds long, not milliseconds.</td></tr>
+<tr><td><strong>Clicks near the laptop</strong></td><td>Single broadband lines at 25, 51, 66, 76, 80 s — while BT was 130–160 °F, far too cold for popping, so almost certainly keys, trackpad or the Pop button itself.</td><td><strong>The real confounder.</strong> A key click looks like a pop. Temperature separates them early in the roast; later only the shape can, and that is what labels are for.</td></tr>
+</table>
+</div></details>
+
+<details id="whats-wrong-now" open><summary>What is wrong with today's detector</summary>
+<div class="secbody">
+<ul>
+<li><strong>The noise floor sits too low.</strong> It tracks the quietest moments of each frequency, so ordinary fan noise sits 8 dB above it much of the time. The "share of the 2–16 kHz band 8 dB over the floor" score has a <strong>median of 0.54</strong> on #31 (99th percentile 0.83) — it is saturated, and only its adaptive threshold keeps it from firing constantly. Fix: a per-frequency running <em>median</em> over ~2 s, and a higher margin.</li>
+<li><strong>The band starts too low.</strong> 2 kHz reaches into speech harmonics and the fan's bands. On #31 the pop lines are clearest above ~4 kHz.</li>
+<li><strong>No width test before the cut.</strong> A pop is one or two frames wide; the current "short" test compares only a single frame 30 ms later.</li>
+<li><strong>Talking gate is crude.</strong> It looks for energy in 300–3400 Hz that lasts; it does not check for harmonics, so loud steady noise can look like talking and a pop during talking is thrown away.</li>
+<li><strong>It suggested 28 bursts between 200 and 280 s.</strong> Some of them must have been real pops — the lines are there — but there is no way yet to say which, because the owner's presses mark clusters, not pops.</li>
+</ul>
+</div></details>
+
+<details id="labels" open><summary>Your presses as labels — late, and in clusters</summary>
+<div class="secbody">
+<p>On #31 the owner pressed Pop 8 times: twice at 215 s, then six times between 259 and 268 s. The strongest bursts sit <strong>0.8–2.5 s before each press</strong> — the owner said as much: <em>"know my pop [presses] will be delayed."</em> And popping began ~20 s before the first press, so presses mark "popping is happening and I noticed", not each pop.</p>
+<p>So a press is a <strong>weak label</strong>: <em>at least one pop happened in the 3 s before this press</em>. That is exactly the shape multiple-instance learning handles — each window is a bag of candidate bursts, a pressed window has at least one pop in it, and the model learns which bursts made it so. Unpressed stretches are <em>not</em> clean negatives (#31 proves pops happen unpressed), so negatives come from places popping cannot be: the preheat and the cold first minutes of a roast (BT below ~180 °F), and labelled clips.</p>
+<p><strong>Labelling in the window, live — built Nov 29, 2026.</strong> The owner, during #31: <em>"maybe if you hear a pop and I don't think it's a pop. You can let me click on it and say 'not pop'"</em> — <em>"the point in [the] spectrograph"</em> — <em>"also you should let me click on those points and listen to the pop to see if you detected it right."</em> Clicking an orange ▼ plays that moment (half a second either side) and offers Pop, Not pop, Crack, Not pop — talking / a click / the machine, and Can't tell. Each choice is written to the marks file at once with the burst's time and strength. <strong>Pause picture</strong> (P) holds the view still so points can be clicked while recording continues. Playback mutes the detector for its length, because the microphone hears the speaker. These are <em>strong</em> labels — one burst, one answer — and worth far more per click than a press.</p>
+<p><strong>The labelling page</strong> (<code>label.py</code>, as crack-listener planned): after a roast, about 60 short clips, each played with its spectrogram — chosen where the model is least sure, plus a few around each press. One key each: <em>pop</em>, <em>crack</em>, <em>talking</em>, <em>click / key</em>, <em>machine</em>, <em>can't tell</em>. Ten minutes. The labels are what turn "pop-like" into "pop".</p>
+</div></details>
+
+<details id="phases" open><summary>Phases</summary>
+<div class="secbody">
+<h3>1 — Fix the detector on #31 (no new data, can start now)</h3>
+<p>Running-median floor; band 4–20 kHz; width test (the frame and the one after it high, frames ±3 low); talking gate that checks for harmonic stripes, not just energy; ignore stretches the machine log says were changing state. Re-run #31 and report: bursts per 10 s before 180 °F (should be near zero apart from clicks), the popping onset it finds versus the 195 s seen by eye, and how many of the 8 presses have a burst in the 3 s before them. Ships into the window only if every one of those improves.</p>
+<h3>2 — Labels (each roast)</h3>
+<p>The labelling page, plus the presses as weak labels. Keep every labelled clip (decided Oct 26: forever, on this Mac). Talking clips are part of that — see the decision at the top.</p>
+<h3>3 — A small model that knows the roast</h3>
+<p>Per candidate burst: bandwidth, centre frequency, width in frames, how far above the floor, harmonicity, the second before and after — and the roast's own state from the bridge: BT, BT rate of rise, heater %, fan %. Temperature alone separates most early clicks from pops. A logistic regression or small boosted-tree model, trained across roasts, tested on whole roasts held out. Its own <code>requirements.txt</code> in the pop-listener repo, never Artisan's.</p>
+<h3>4 — Pretrained audio embeddings, only if 3 plateaus</h3>
+<p>As crack-listener planned. Not before three or four labelled roasts exist.</p>
+<h3>Then: the cut uses the model</h3>
+<p>The window's automatic cut switches from the hand-tuned detector to the model once the model beats it on held-out roasts. The owner's own Pop press keeps cutting at once regardless.</p>
+</div></details>
+
+<details id="measuring" open><summary>How we know it is better</summary>
+<div class="secbody">
+<ul>
+<li><strong>False heat cuts per roast</strong> — the number that matters. A cut with no pop near it stalls a batch.</li>
+<li><strong>Time from popping onset to cut.</strong> On #31, by eye: popping from ~195 s; first press 215 s; Artisan stopped 230 s. The listener should beat the press.</li>
+<li><strong>Pops found</strong> against the labelled clips, on roasts the model never trained on.</li>
+<li><strong>Pops per roast, falling</strong> — the owner's actual goal ("reduce popping"), read off the saved roasts once the pops are written into them (crack-listener Phase C).</li>
+</ul>
+</div></details>
+
+<details id="verified"><summary>What is verified, and what is not</summary>
+<div class="secbody">
+<ul>
+<li><strong>Seen in the recording, Nov 29, 2026:</strong> the thin broadband lines from ~195 s, the talking stripes, the machine-change smears, the press delays of 0.8–2.5 s, the burst-score median of 0.54.</li>
+<li><strong>Inferred, not confirmed:</strong> that the thin lines are pops. They start near the temperature the owner has always reported popping at, get denser, survive the heat cut, and precede the presses — but no single line has been labelled yet. Phase 2's first ten minutes settle it.</li>
+<li><strong>Inferred:</strong> that the early broadband lines (25–80 s) are key or button clicks. The owner was typing and talking to Claude then; nothing else in the log changed.</li>
+<li><strong>One roast, one microphone position.</strong> Every number here is from #31 alone.</li>
+</ul>
+</div></details>
+
+</div>
+
+<script>
+(function(){
+  var header = document.getElementById('pagetop');
+  var rail   = header.querySelector('nav.rail');
+  var links  = Array.prototype.slice.call(rail.querySelectorAll('a'));
+  function measure(){ document.documentElement.style.setProperty('--hdr', header.offsetHeight + 'px'); }
+  measure();
+  if (window.ResizeObserver) new ResizeObserver(measure).observe(header); else window.addEventListener('resize', measure);
+  function reveal(el){ var d = el; while (d) { if (d.tagName === 'DETAILS') d.open = true; d = d.parentElement; } if (el.tagName === 'DETAILS') el.open = true; }
+  function goTo(id, push){
+    var el = document.getElementById(id); if (!el) return;
+    reveal(el); measure(); el.scrollIntoView({behavior:'smooth', block:'start'});
+    if (push && history.replaceState) history.replaceState(null, '', '#' + id);
+    setActive(id);
+  }
+  links.forEach(function(a){ a.addEventListener('click', function(e){ e.preventDefault(); goTo(a.getAttribute('href').slice(1), true); }); });
+  function setActive(id){ links.forEach(function(a){ a.classList.toggle('active', a.getAttribute('href') === '#' + id); }); }
+  header.querySelectorAll('button[data-all]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var open = b.getAttribute('data-all') === 'open';
+      document.querySelectorAll('details').forEach(function(d){ d.open = open; });
+      measure();
+    });
+  });
+  window.addEventListener('scroll', function(){ header.classList.toggle('scrolled', window.scrollY > 40); }, {passive:true});
+  var targets = links.map(function(a){ return document.getElementById(a.getAttribute('href').slice(1)); }).filter(Boolean);
+  function onScroll(){
+    var line = header.offsetHeight + 24, best = null, bestTop = -Infinity;
+    targets.forEach(function(el){ var t = el.getBoundingClientRect().top; if (t <= line && t > bestTop) { bestTop = t; best = el; } });
+    if (!best && targets.length) best = targets[0];
+    if (best) setActive(best.id);
+  }
+  window.addEventListener('scroll', onScroll, {passive:true}); onScroll();
+  function fromHash(){ if (location.hash.length > 1) goTo(location.hash.slice(1), false); }
+  fromHash(); window.addEventListener('hashchange', fromHash);
+})();
+</script>
+<script>
+/* collapsing a section from its stuck title leaves you below where it ended;
+   bring its title back into view. Not on Expand/Collapse all. */
+(function(){
+  var bulkUntil = 0;
+  document.querySelectorAll('button[data-all]').forEach(function(b){
+    b.addEventListener('click', function(){ bulkUntil = Date.now() + 400; }, true);
+  });
+  document.querySelectorAll('details').forEach(function(d){
+    d.addEventListener('toggle', function(){
+      if (d.open || Date.now() < bulkUntil) return;
+      var hdr = document.getElementById('pagetop').offsetHeight;
+      if (d.getBoundingClientRect().top < hdr) d.scrollIntoView({block:'start'});
+    });
+  });
+})();
+</script>
+
+</body></html>
