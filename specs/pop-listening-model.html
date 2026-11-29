@@ -114,6 +114,7 @@ details>summary:hover{background:#eceef2}
 </div>
 <div class="callout">
 <h4>Owner request, Nov 29, 2026</h4>
+<p><strong>Below 210 °F, pops are unlikely.</strong> The owner, Nov 29: <em>"It's actually unlikely to pop if it's not above 210 because that's the water boiling point, so just note that."</em> The window's heard-pop cut now only counts bursts above <strong>210 °F</strong> (was 190), and Phase 3 uses temperature as a prior: a burst below 210 °F starts out as "probably not a pop". <em>One wrinkle, noted not argued:</em> the owner's own first two presses on #31 came at <strong>BT 203–206 °F</strong> by the probe (from the bridge log); the rest at 215–218 °F. BT is the probe in the bean mass, which can read below the nuts' surface, so the floor is applied to BT with that in mind — a pop she hears at 205 °F on the probe still counts, because her press always cuts.</p>
 <p><em>"Now that you've heard what the roast sounds like in my workflow (because I'll be working next to it, talking, and the fan and the drum make noise), now you know that, so you can maybe make the listening model a little better. You can write a spec on that."</em> Earlier the same roast: <em>"You'll have to discern other noises from the popping because there's a lot of fan noise, and the drum rotates. I'll identify when there's a pop."</em> and <em>"You also have to ignore whenever I'm talking into my laptop and other noises."</em></p>
 </div>
 </section>
@@ -124,7 +125,7 @@ details>summary:hover{background:#eceef2}
 <p>From <code>~/Music/RoastAudio/roast-20261129-102620.flac</code> (7.9 min, MacBook Pro microphone), lined up with the bridge's frame log on the same clock. Times are seconds into that recording; it started at 10:26:20.</p>
 <table>
 <tr><th>Sound</th><th>What it looks like</th><th>How to tell it from a pop</th></tr>
-<tr><td><strong>Pops</strong></td><td>Thin vertical lines from about 2 kHz to 20 kHz, one or two frames (10–20 ms) wide. Sparse before ~195 s, then steady and getting denser — at BT ≈ 200 °F, about <strong>20 s before the owner's first press</strong>. They kept coming after the heater went to 0 % at 245 s, while BT went on rising from stored heat.</td><td>—</td></tr>
+<tr><td><strong>Pops</strong></td><td>Thin vertical lines from about 2 kHz to 20 kHz, one or two frames (10–20 ms) wide. Sparse before ~195 s, then steady and getting denser from BT ≈ 200 °F, about 20 s before the owner's first press. <em>Corrected the same day:</em> the owner says pops are unlikely below 210 °F (water boils at 212), and later — with BT at 216 °F and the heat off — <em>"i haven't heard any pops"</em> while the window was still flagging bursts and even fired a cut at 10:38:28. So many of these lines are <strong>not</strong> pops; which ones is what the click-to-label answers will show. They kept coming after the heater went to 0 % at 245 s, while BT went on rising from stored heat.</td><td>—</td></tr>
 <tr><td><strong>Talking</strong></td><td>Striped, harmonic energy below ~3 kHz lasting seconds, with short hiss bursts (s, t) reaching higher. Clearly visible at 24–26, 49–52, 65–83, 219–222, 257–259 and 268–269 s.</td><td>Lasts; lives low; harmonic. A pop is one frame wide and broad. The hiss bursts are the hard part.</td></tr>
 <tr><td><strong>Fan and drum</strong></td><td>Steady bands below ~2.5 kHz and an even wash above. Hidden well by subtracting the per-frequency floor. No drum knock was visible at 40 % drum speed.</td><td>Steady; the floor removes it.</td></tr>
 <tr><td><strong>The machine changing state</strong></td><td>Broad smears several seconds long when Artisan stopped and restarted and the cooling switched (236–242 s), and steps in the hum when the fan went from 90 to 100 %.</td><td>Seconds long, not milliseconds.</td></tr>
@@ -139,6 +140,7 @@ details>summary:hover{background:#eceef2}
 <li><strong>The band starts too low.</strong> 2 kHz reaches into speech harmonics and the fan's bands. On #31 the pop lines are clearest above ~4 kHz.</li>
 <li><strong>No width test before the cut.</strong> A pop is one or two frames wide; the current "short" test compares only a single frame 30 ms later.</li>
 <li><strong>Talking gate is crude.</strong> It looks for energy in 300–3400 Hz that lasts; it does not check for harmonics, so loud steady noise can look like talking and a pop during talking is thrown away.</li>
+<li><strong>It fired a false heat cut.</strong> At 10:38:28 on Nov 29, after the roast was stopped, two bursts within 3 s at BT 216 °F triggered a cut while the owner heard no pops. The heater was already at 0 %, so nothing changed — with the heat on it would have stalled the roast.</li>
 <li><strong>It suggested 28 bursts between 200 and 280 s.</strong> Some of them must have been real pops — the lines are there — but there is no way yet to say which, because the owner's presses mark clusters, not pops.</li>
 </ul>
 </div></details>
@@ -179,7 +181,7 @@ details>summary:hover{background:#eceef2}
 <div class="secbody">
 <ul>
 <li><strong>Seen in the recording, Nov 29, 2026:</strong> the thin broadband lines from ~195 s, the talking stripes, the machine-change smears, the press delays of 0.8–2.5 s, the burst-score median of 0.54.</li>
-<li><strong>Inferred, not confirmed:</strong> that the thin lines are pops. They start near the temperature the owner has always reported popping at, get denser, survive the heat cut, and precede the presses — but no single line has been labelled yet. Phase 2's first ten minutes settle it.</li>
+<li><strong>Doubtful since the owner's correction:</strong> that the thin lines are pops. They start near the temperature the owner has always reported popping at, get denser, survive the heat cut, and precede the presses — but no single line has been labelled yet. Phase 2's first ten minutes settle it.</li>
 <li><strong>Inferred:</strong> that the early broadband lines (25–80 s) are key or button clicks. The owner was typing and talking to Claude then; nothing else in the log changed.</li>
 <li><strong>One roast, one microphone position.</strong> Every number here is from #31 alone.</li>
 </ul>
