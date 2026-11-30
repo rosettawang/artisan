@@ -2,8 +2,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Making the pop listener hear this roastery</title>
 <meta name="spec-status" content="open" />
-<meta name="spec-blocker" content="Nov 29, 2026 — nothing blocks Phase 1: it runs on roast #31's recording, already on disk. Phases 2–3 each need the owner's labels from more roasts, a few minutes after each." />
-<meta name="spec-touches" content="~/Documents/pop-listener/pop_listener.py ~/Documents/pop-listener/model/ ~/Documents/pop-listener/label.py" />
+<meta name="spec-blocker" content="Nov 30, 2026 — Built: the detector asks only while roasting (CHARGE without DROP, drum turning, readings live), drum-stop and lost-readings notices, and training that reads every recording by rule. Not yet seen in a live roast. The model still needs more labelled popping: answers to &quot;Was that a pop?&quot; and ⌘P presses from the next roasts, and probably a microphone at the drum." />
+<meta name="spec-touches" content="~/Documents/pop-listener/pop_listener.py ~/Documents/pop-listener/model/ ~/Documents/pop-listener/roast_state.py" />
 <meta name="spec-decision" content="Until Phase 1 is measured, should a heat cut need 3 heard pops in 3 s instead of 2? Recommended: yes — on #31 the hand-tuned detector suggested 28 bursts in 90 s around the popping, some of them talking, and a false cut stalls a roast. Your own Pop press still cuts at once. Does not block." />
 <meta name="spec-decision" content="Put a microphone at the drum (a USB mic, or an iPhone propped near it) instead of the MacBook's own? Recommended: yes, as an experiment for one roast -- on Nov 29 neither the CNN nor a hand-made 3-6 kHz rule found any of 6 unseen presses, and the likeliest reason is that pops barely reach a laptop microphone over the fan. This would partly reverse the Nov 28 choice of the Mac mic. Does not block labelling." />
 <meta name="spec-decision" content="Keep labelled clips of your talking as training data (forever, on this Mac only)? Recommended: yes — the model can only learn that talking is not a pop from examples of your talking; the alternative keeps only their spectrogram numbers, which works less well. Does not block Phase 1." />
@@ -95,6 +95,8 @@ details>summary:hover{background:#eceef2}
   </div>
   <nav class="rail" aria-label="Sections">
     <a href="#overview">Overview</a>
+    <a href="#only-when-roasting">Only when roasting</a>
+    <a href="#training-data">Where the training data lives</a>
     <a href="#merlin-result">The Merlin-style model</a>
     <a href="#what-31-taught">What roast #31 taught</a>
     <a href="#whats-wrong-now">What is wrong today</a>
@@ -119,8 +121,51 @@ details>summary:hover{background:#eceef2}
 <p><strong>Below 210 °F, pops are unlikely.</strong> The owner, Nov 29: <em>"It's actually unlikely to pop if it's not above 210 because that's the water boiling point, so just note that."</em> The window's heard-pop cut now only counts bursts above <strong>210 °F</strong> (was 190), and Phase 3 uses temperature as a prior: a burst below 210 °F starts out as "probably not a pop". <em>One wrinkle, noted not argued:</em> the owner's own first two presses on #31 came at <strong>BT 203–206 °F</strong> by the probe (from the bridge log); the rest at 215–218 °F. BT is the probe in the bean mass, which can read below the nuts' surface, so the floor is applied to BT with that in mind — a pop she hears at 205 °F on the probe still counts, because her press always cuts.</p>
 <p><em>"Now that you've heard what the roast sounds like in my workflow (because I'll be working next to it, talking, and the fan and the drum make noise), now you know that, so you can maybe make the listening model a little better. You can write a spec on that."</em> Earlier the same roast: <em>"You'll have to discern other noises from the popping because there's a lot of fan noise, and the drum rotates. I'll identify when there's a pop."</em> and <em>"You also have to ignore whenever I'm talking into my laptop and other noises."</em></p>
 </div>
+<div class="callout">
+<h4>Owner request, Nov 30, 2026</h4>
+<p><em>"Do you have a way of taking in this data to help train? It's identifying pops, and we aren't even roasting right now. I think that's worth noting: it should be able to hear when we're roasting. That's actually worth doing. If there's a sudden cutoff that's unexpected, where we stop roasting and the drum stops spinning, that would be worrisome, but we're definitely not getting pops if it's not roasting. Can you fix this model? Where are you storing this training data? Can you spec it?"</em></p>
+<p><strong>What she saw, said plainly:</strong> the "Was that a pop?" boxes on her screen at 14:34–14:35 were <strong>Claude's own test runs</strong>. They used the window's test signal and a fake BT of 215 °F, and Claude started them on her Mac while building the feature. The real window was not running, and the roaster was off: the bridge showed Artisan pinging with no reply. The point stands anyway. Nothing stopped the detector from asking when no roast was running, and it now has to see a roast before it asks. Built the same day: <a href="#only-when-roasting">Only when roasting</a>, the drum-stop and lost-readings alerts, and training that takes in every recording by rule (<a href="#training-data">below</a>).</p>
+</div>
 </section>
 <h2 class="part">Detail</h2>
+
+<details id="only-when-roasting" open><summary>Only when roasting — read from the wire, not guessed from sound</summary>
+<div class="secbody">
+<p>Built Nov 30, 2026 (<code>roast_state.py</code>). The window follows the bridge's frame log (<code>~/.artisan-mcp/frames.jsonl</code>), which carries three facts:</p>
+<ul>
+<li><strong>CHARGE and DROP.</strong> Artisan sends the roaster <code>{[EV 1]}</code> when CHARGE is pressed and <code>{[EV 8]}</code> at DROP; <code>EV 2</code> is the turning point. On Nov 29 the two EV 1 frames (10:23:31, 10:31:44) and two EV 8 frames (10:30:10, 11:16:18) each fell within 4 s of the CHARGE or DROP saved in #31 and #32.</li>
+<li><strong>The drum.</strong> <code>RC</code> in every reading. It was 40 % through both roasts that day and 0 before 10:19:55 and after 11:33:23.</li>
+<li><strong>Readings arriving at all.</strong> Today, with the roaster off, Artisan sends <code>PI</code> every 2 s and gets no answer.</li>
+</ul>
+<p><strong>Roasting</strong> means CHARGE has been pressed with no DROP since, the drum is turning, and the last reading is under 15 s old. Only then may the detector ding and ask "Was that a pop?", and only then may a heard pop count toward a heat cut (that cut is still off). Outside a roast its bursts are logged as <code>candidate_not_roasting</code>. The window shows the state next to BT, for example "not roasting: DROP pressed in Artisan".</p>
+<p><strong>Why the drum alone is not enough:</strong> after #32's DROP at 11:16, the drum kept turning for 17 minutes with BT at 235–325 °F, part of that inside the popping range.</p>
+<p><strong>The limit, and why the gate is only for the detector.</strong> CHARGE and DROP are Artisan's buttons, not the nuts. On Nov 29, #31 was dropped at 10:30:10 with the nuts still in the drum, and #32 was charged at 10:31:44. The owner's real pops at 10:30:40–48, burst B, the best training data we have, fell in between. So the gate decides only when the detector may interrupt her. Her own presses and ⌘P are never gated, and training never calls audio "no pops" because of CHARGE or DROP.</p>
+<p><strong>A sudden cutoff.</strong> Between CHARGE and DROP, the window raises a red note over every app and says it aloud in two cases: <em>"The drum stopped"</em> if the drum goes from turning to stopped, and <em>"No readings from the roaster"</em> if readings stop for 15 s. Each is raised once per roast. These are notices only: nothing is sent to the roaster. Pressing Artisan's OFF mid-roast without DROP will raise the second one, which is the right question to ask then.</p>
+</div></details>
+
+<details id="training-data" open><summary>Where the training data lives, and how it gets in</summary>
+<div class="secbody">
+<p><strong>All of it stays on this Mac</strong>, as decided Oct 26, 2026. Only the label files are mirrored, never audio.</p>
+<table>
+<tr><th>What</th><th>Where</th><th>Size, Nov 30</th></tr>
+<tr><td>Recordings: Opus 48 kb/s, one per stretch the window recorded</td><td><code>~/Music/RoastAudio/roast-*.opus</code></td><td>10 files, ~23 MB</td></tr>
+<tr><td>Lossless clips around every press and label (4 s before, 1 s after)</td><td><code>~/Music/RoastAudio/clips/</code></td><td>2.9 MB</td></tr>
+<tr><td>Her labels: Pop presses, undos, Not pop clicks, "Was that a pop?" answers, heat cuts, CHARGE/DROP, drum-stop notices — each with the time of day, seconds into the recording, and BT</td><td><code>~/Music/RoastAudio/marks-*.csv</code>, mirrored to <code>roasting/PopLabels/</code></td><td>9 files</td></tr>
+<tr><td>Everything the detector flagged, including what it asked and what went unanswered</td><td><code>~/Music/RoastAudio/candidates-*.csv</code>, mirrored</td><td>9 files</td></tr>
+<tr><td>Her later corrections ("those weren't pops")</td><td><code>~/Music/RoastAudio/corrections.csv</code>, mirrored</td><td>1 row</td></tr>
+<tr><td>BT, ET, heater, fan, drum and CHARGE/DROP, every 1.5 s</td><td><code>~/.artisan-mcp/frames.jsonl</code> (the bridge's log), plus a <code>*.timeline.jsonl</code> beside each new recording</td><td>1.6 MB</td></tr>
+<tr><td>The trained model and its report</td><td><code>~/Documents/pop-listener/model/popnet.pt</code> (not in git), <code>popnet-report.json</code></td><td>—</td></tr>
+</table>
+<p><strong>How it gets in.</strong> <code>model/train.py</code> reads every recording in <code>~/Music/RoastAudio</code>, with no list to keep up to date. What the owner <em>said</em> about a recording overrides everything (the <code>SESSIONS</code> table, e.g. "the 10:44 presses were not pops"). Any other recording is read by rule:</p>
+<ul>
+<li><strong>Pop:</strong> each press, taken as "somewhere 5.0–0.3 s before". Each "Pop" answer to "Was that a pop?", taken as "within the 1.7 s before", because it carries the burst's own time. Training pictures never include the key click of a press or the ding that follows a question.</li>
+<li><strong>Not a pop:</strong> each Not pop click or answer, plus every second when the bridge shows the drum stopped or BT below 200 °F.</li>
+<li><strong>Left out:</strong> 210–250 °F with no press. She may simply not have pressed, so calling it "no pop" would teach the model to ignore real pops. Unanswered questions are also left out (<em>"if I'm not there in 10 seconds, then I wasn't listening"</em>).</li>
+</ul>
+<p><strong>Re-run after a roast:</strong> <code>.venv/bin/python model/train.py</code>, about a minute. It holds out each burst of popping in turn and reports how many held-out pops it found and how many false alarms per minute it raised. The model goes into the window only once it finds held-out pops. With Nov 29's data it does not: see the next section.</p>
+<p><strong>What would help most, in order:</strong> answering "Was that a pop?" during the next roast, since each answer is a label at the exact moment; ⌘P on every pop heard; and one roast with a microphone at the drum (decision above).</p>
+</div></details>
+
 
 <details id="merlin-result" open><summary>The Merlin-style model, built Nov 29, 2026 — and why it does not work yet</summary>
 <div class="secbody">
